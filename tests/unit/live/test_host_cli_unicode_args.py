@@ -11,7 +11,9 @@ from pathlib import Path
 import pytest
 
 _ROOT = Path(__file__).resolve().parents[3]
-_HOST_BIN = _ROOT / "native" / "tsov-host" / "build" / "bin" / "Release" / "tsov-host.exe"
+from tsov.host.host_client import resolve_host_binary
+
+_HOST_BIN = resolve_host_binary(_ROOT)
 
 
 def _free_port() -> int:
@@ -20,7 +22,7 @@ def _free_port() -> int:
         return int(s.getsockname()[1])
 
 
-@pytest.mark.skipif(not _HOST_BIN.is_file(), reason="缺 tsov-host.exe")
+@pytest.mark.skipif(not _HOST_BIN.is_file(), reason="缺 tsov-host 原生宿主二进制")
 def test_host_accepts_non_ascii_manifest_path(tmp_path):
     manifest = tmp_path / "狂欢曲重录-manifest.json"
     manifest.write_text("[]", encoding="utf-8")

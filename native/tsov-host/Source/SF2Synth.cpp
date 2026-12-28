@@ -3,9 +3,12 @@
 #include <cmath>
 #include <algorithm>
 #include <mutex>
+#include <cstdlib>
 
 #if JUCE_WINDOWS
  #include <windows.h>
+#else
+ #include <dlfcn.h>
 #endif
 
 namespace tsov
@@ -44,8 +47,14 @@ WriteFloatFn pWriteFloat = nullptr;
 
 #if JUCE_WINDOWS
 HMODULE fluidModule = nullptr;
-std::mutex fluidLibraryMutex;
+#else
+void* fluidModule = nullptr;
 #endif
+std::mutex fluidLibraryMutex;
+// macOS 自带 PortAudio 后端的 FluidSynth 在 new_fluid_settings() 里会做
+// Pa_Initialize/Pa_Terminate（非线程安全）；多轨并行预加载时并发创建 two synths
+// 会随机 SIGSEGV。用独立互斥把 FluidSynth 的初始化/加载整段串行化（渲染不受影响）。
+std::mutex fluidSynthInitMutex;
 
 template <typename Fn>
 bool bindProc(Fn& fn, const char* name, juce::String& error)
@@ -53,8 +62,7 @@ bool bindProc(Fn& fn, const char* name, juce::String& error)
 #if JUCE_WINDOWS
     fn = reinterpret_cast<Fn>(GetProcAddress(fluidModule, name));
 #else
-    fn = nullptr;
-    juce::ignoreUnused(name);
+    fn = reinterpret_cast<Fn>(dlsym(fluidModule, name));
 #endif
     if (fn == nullptr)
     {
@@ -64,27 +72,8 @@ bool bindProc(Fn& fn, const char* name, juce::String& error)
     return true;
 }
 
-bool ensureLibrary(const juce::String& libraryPath, juce::String& error)
+bool bindAllFluidSymbols(juce::String& error)
 {
-#if JUCE_WINDOWS
-    std::lock_guard<std::mutex> lock(fluidLibraryMutex);
-    if (fluidModule != nullptr)
-        return true;
-
-    auto path = libraryPath;
-    if (path.isEmpty())
-        path = "vendor/fluidsynth/bin/libfluidsynth-3.dll";
-    auto file = juce::File(path);
-    if (! juce::File::isAbsolutePath(path))
-        file = juce::File::getCurrentWorkingDirectory().getChildFile(path);
-    auto wide = file.getFullPathName().toWideCharPointer();
-    fluidModule = LoadLibraryExW(wide, nullptr, LOAD_WITH_ALTERED_SEARCH_PATH);
-    if (fluidModule == nullptr)
-    {
-        error = "cannot load FluidSynth: " + file.getFullPathName() + " (WinError " + juce::String((int) GetLastError()) + ")";
-        return false;
-    }
-
     return bindProc(pNewSettings, "new_fluid_settings", error)
         && bindProc(pDeleteSettings, "delete_fluid_settings", error)
         && bindProc(pSetNum, "fluid_settings_setnum", error)
@@ -99,9 +88,94 @@ bool ensureLibrary(const juce::String& libraryPath, juce::String& error)
         && bindProc(pPitchBend, "fluid_synth_pitch_bend", error)
         && bindProc(pSetGain, "fluid_synth_set_gain", error)
         && bindProc(pWriteFloat, "fluid_synth_write_float", error);
+}
+
+#if ! JUCE_WINDOWS
+// 非 Windows：dyld / ld.so 动态加载 libfluidsynth。按顺序尝试：
+// 显式路径 > 环境变量 TSOV_FLUIDSYNTH_LIB > 随包 vendor 目录 > 常见包管理安装位置 > 系统搜索名。
+juce::StringArray fluidLibraryCandidates(const juce::String& libraryPath)
+{
+    juce::StringArray candidates;
+    if (libraryPath.isNotEmpty())
+        candidates.add(libraryPath);
+
+    const auto envPath = juce::SystemStats::getEnvironmentVariable("TSOV_FLUIDSYNTH_LIB", {});
+    if (envPath.isNotEmpty())
+        candidates.add(envPath);
+
+    const auto cwd = juce::File::getCurrentWorkingDirectory();
+   #if JUCE_MAC
+    candidates.add("vendor/fluidsynth/lib/libfluidsynth.3.dylib");
+    candidates.add("/opt/homebrew/lib/libfluidsynth.3.dylib");
+    candidates.add("/usr/local/lib/libfluidsynth.3.dylib");
+    candidates.add("libfluidsynth.3.dylib");
+   #else
+    candidates.add("vendor/fluidsynth/lib/libfluidsynth.so.3");
+    candidates.add("/usr/lib/aarch64-linux-gnu/libfluidsynth.so.3");
+    candidates.add("/usr/lib/x86_64-linux-gnu/libfluidsynth.so.3");
+    candidates.add("/usr/lib/libfluidsynth.so.3");
+    candidates.add("/usr/local/lib/libfluidsynth.so.3");
+    candidates.add("libfluidsynth.so.3");
+    candidates.add("libfluidsynth.so");
+   #endif
+    juce::ignoreUnused(cwd);
+    return candidates;
+}
+#endif
+
+bool ensureLibrary(const juce::String& libraryPath, juce::String& error)
+{
+    std::lock_guard<std::mutex> lock(fluidLibraryMutex);
+    if (fluidModule != nullptr)
+        return true;
+
+#if JUCE_WINDOWS
+    auto path = libraryPath;
+    if (path.isEmpty())
+        path = "vendor/fluidsynth/bin/libfluidsynth-3.dll";
+    auto file = juce::File(path);
+    if (! juce::File::isAbsolutePath(path))
+        file = juce::File::getCurrentWorkingDirectory().getChildFile(path);
+    auto wide = file.getFullPathName().toWideCharPointer();
+    fluidModule = LoadLibraryExW(wide, nullptr, LOAD_WITH_ALTERED_SEARCH_PATH);
+    if (fluidModule == nullptr)
+    {
+        error = "cannot load FluidSynth: " + file.getFullPathName() + " (WinError " + juce::String((int) GetLastError()) + ")";
+        return false;
+    }
+    if (! bindAllFluidSymbols(error))
+        return false;
+    return true;
 #else
-    juce::ignoreUnused(libraryPath);
-    error = "SF2 playback is currently Windows-only";
+    juce::String lastError;
+    const auto candidates = fluidLibraryCandidates(libraryPath);
+    for (const auto& raw : candidates)
+    {
+        juce::String path = raw;
+        if (path.isNotEmpty() && ! juce::File::isAbsolutePath(path))
+        {
+            auto file = juce::File::getCurrentWorkingDirectory().getChildFile(path);
+            if (file.existsAsFile() || path.containsChar('/') || path.containsChar('\\'))
+                path = file.getFullPathName();
+        }
+        void* handle = dlopen(path.toRawUTF8(), RTLD_NOW | RTLD_LOCAL);
+        if (handle == nullptr)
+        {
+            const auto* reason = dlerror();
+            lastError = "cannot load FluidSynth: " + raw + (reason != nullptr ? juce::String(" (") + juce::String(reason) + ")" : juce::String());
+            continue;
+        }
+        fluidModule = handle;
+        if (! bindAllFluidSymbols(error))
+        {
+            dlclose(fluidModule);
+            fluidModule = nullptr;
+            return false;
+        }
+        return true;
+    }
+    error = lastError.isNotEmpty() ? lastError
+                                   : "cannot load FluidSynth (install fluid-synth / set TSOV_FLUIDSYNTH_LIB)";
     return false;
 #endif
 }
@@ -138,6 +212,7 @@ bool SF2Synth::load(const juce::String& soundfont,
                     juce::String& error)
 {
     close();
+    std::lock_guard<std::mutex> initLock(fluidSynthInitMutex);
     if (! ensureLibrary(libraryPath, error))
         return false;
 

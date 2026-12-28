@@ -16,6 +16,7 @@ import time
 import uuid
 from pathlib import Path
 
+from ..env import default_live_device_type, is_windows
 from ..host.host_client import HostClient
 
 
@@ -23,6 +24,14 @@ def _free_port() -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
         sock.bind(("127.0.0.1", 0))
         return int(sock.getsockname()[1])
+
+
+def _default_record_device_name() -> str:
+    """默认录音输入设备名：显式环境变量 > Windows 历史默认 GP-50 > 空串（宿主自选系统默认）。"""
+    configured = os.environ.get("TSOV_RECORD_DEVICE", "").strip()
+    if configured:
+        return configured
+    return "GP-50" if is_windows() else ""
 
 
 def _device_name(value) -> str:
@@ -33,11 +42,12 @@ def _device_name(value) -> str:
 
             index = int(sd.default.device[0])
             if index >= 0:
-                name = str(sd.query_devices(index).get("name") or "GP-50")
-                return "GP-50" if "GP-50" in name.upper() else name
+                name = str(sd.query_devices(index).get("name") or "")
+                if name:
+                    return "GP-50" if "GP-50" in name.upper() else name
         except Exception:  # noqa: BLE001
             pass
-        return os.environ.get("TSOV_RECORD_DEVICE", "GP-50")
+        return _default_record_device_name()
     try:
         index = int(value)
     except (TypeError, ValueError):
@@ -45,10 +55,10 @@ def _device_name(value) -> str:
     try:
         import sounddevice as sd
 
-        name = str(sd.query_devices(index).get("name") or "GP-50")
+        name = str(sd.query_devices(index).get("name") or "")
         return "GP-50" if "GP-50" in name.upper() else name
     except Exception:  # noqa: BLE001
-        return "GP-50"
+        return _default_record_device_name()
 
 
 class RecordSidecar:
@@ -85,7 +95,7 @@ class RecordSidecar:
                 manifest,
                 port=_free_port(),
                 device=_device_name(device),
-                device_type=os.environ.get("TSOV_RECORD_DEVICE_TYPE", "Windows Audio"),
+                device_type=(os.environ.get("TSOV_RECORD_DEVICE_TYPE") or default_live_device_type()),
                 sample_rate=float(samplerate or 44100),
                 block_size=int(os.environ.get("TSOV_RECORD_BLOCK_SIZE", "132")),
                 input_channels=2,

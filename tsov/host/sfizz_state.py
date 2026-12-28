@@ -38,6 +38,8 @@ _DEFAULT_STATE_DIR = _ROOT / "output" / ".tsov-editor"
 _DEFAULT_SFIZZ_CANDIDATES = (
     Path("D:/VST3/sfizz.vst3"),
     Path("C:/Program Files/Common Files/VST3/sfizz.vst3"),
+    Path.home() / "Library" / "Audio" / "Plug-Ins" / "VST3" / "sfizz.vst3",
+    Path("/Library/Audio/Plug-Ins/VST3/sfizz.vst3"),
     _ROOT / "vendor" / "vst3" / "sfizz.vst3",
 )
 _ICOMP_RE = re.compile(r"<IComponent>([^<]+)</IComponent>")
@@ -51,12 +53,14 @@ _INCLUDE_RE = re.compile(r'(#include\s*)(["\'])([^"\']+)\2', re.IGNORECASE)
 
 
 def _valid_sfizz_vst3(path: str | Path) -> Path | None:
-    """校验 VST3 单文件或 bundle；bundle 内必须存在 Windows VST3 二进制。"""
+    """校验 VST3 单文件或 bundle；bundle 内必须存在 VST3 二进制（Windows 或 macOS 布局）。"""
     candidate = Path(path).expanduser()
     if candidate.is_file() and candidate.suffix.lower() == ".vst3":
         return candidate.resolve()
     if candidate.is_dir() and candidate.suffix.lower() == ".vst3":
         if any(inner.is_file() for inner in candidate.glob("Contents/*/*.vst3")):
+            return candidate.resolve()
+        if any(inner.is_file() for inner in candidate.glob("Contents/MacOS/*")):
             return candidate.resolve()
     return None
 

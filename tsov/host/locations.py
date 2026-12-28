@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import os
+import shutil
+import subprocess
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -77,9 +80,18 @@ def list_locations(project_root: str | Path) -> list[dict[str, object]]:
 
 
 def _open_in_explorer(path: Path) -> None:
-    if os.name != "nt" or not hasattr(os, "startfile"):
-        raise OSError("打开本机目录仅支持 Windows 桌面环境")
-    os.startfile(str(path))  # type: ignore[attr-defined]
+    """用系统文件管理器打开目录：Windows 资源管理器 / macOS Finder / Linux xdg-open。"""
+    if os.name == "nt" and hasattr(os, "startfile"):
+        os.startfile(str(path))  # type: ignore[attr-defined]
+        return
+    if sys.platform == "darwin":
+        subprocess.Popen(["open", str(path)])
+        return
+    opener = shutil.which("xdg-open")
+    if opener:
+        subprocess.Popen([opener, str(path)])
+        return
+    raise OSError("当前系统不支持自动打开本机目录（缺少 xdg-open）")
 
 
 def open_location(category: str, project_root: str | Path) -> dict[str, object]:

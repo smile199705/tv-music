@@ -64,6 +64,31 @@ def _write_host_log(message: str) -> None:
         _LOG.info("%s", line)
 
 
+def default_host_candidates(root: Path | None = None) -> list[Path]:
+    """tsov-host 原生二进制的默认查找路径（按平台给出优先顺序）。
+
+    - Windows（MSVC 多配置生成器）：`build/bin/Release/tsov-host.exe`
+    - macOS / Linux（Ninja / Makefiles 单配置生成器）：`build/bin/tsov-host`
+    也可以用环境变量 `TSOV_HOST_BIN` 显式覆盖。
+    """
+    base = (root or Path(__file__).resolve().parents[2]) / "native" / "tsov-host" / "build" / "bin"
+    if os.name == "nt":
+        return [base / "Release" / "tsov-host.exe", base / "tsov-host.exe"]
+    return [base / "tsov-host", base / "Release" / "tsov-host"]
+
+
+def resolve_host_binary(root: Path | None = None) -> Path:
+    """返回实际要启动的 tsov-host 路径：环境变量 > 已存在的候选 > 平台默认首选。"""
+    override = os.environ.get("TSOV_HOST_BIN", "").strip()
+    if override:
+        return Path(override).expanduser()
+    candidates = default_host_candidates(root)
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+    return candidates[0]
+
+
 class HostClient:
     def __init__(
         self,
@@ -87,7 +112,7 @@ class HostClient:
         self.input_channels = int(input_channels)
         self.monitor = bool(monitor)
         self.root = Path(__file__).resolve().parents[2]
-        self.host = Path(host) if host else self.root / "native" / "tsov-host" / "build" / "bin" / "Release" / "tsov-host.exe"
+        self.host = Path(host) if host else resolve_host_binary(self.root)
         self.proc: subprocess.Popen[str] | None = None
         self.sock: socket.socket | None = None
         self._reader = None

@@ -25,7 +25,11 @@ from . import TranscribeBackend
 _ROOT = Path(__file__).resolve().parents[3]
 _GAME_DIR = _ROOT / "vendor" / "GAME"
 _GAME_INFER_PY = _GAME_DIR / "infer.py"
-_GAME_VENV_PY = _GAME_DIR / ".venv" / "Scripts" / "python.exe"
+_GAME_VENV_PY = (
+    _GAME_DIR / ".venv" / "Scripts" / "python.exe"
+    if os.name == "nt"
+    else _GAME_DIR / ".venv" / "bin" / "python"
+)
 
 # 默认参数（代码内默认值 + **params 覆盖，ADR-0005 决策 7）
 DEFAULTS = {

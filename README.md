@@ -38,6 +38,10 @@ Try your own arrangement with the **16-track demo** from the first half of the p
 
 ## Quick start
 
+### Run locally on macOS (from source)
+
+macOS users can run from source: double-click `启动tsov.command` in the repo root (the first run installs dependencies, downloads the GM soundfont and builds the native host), or run `bash scripts/setup_macos.sh` then `bash scripts/start_web.sh`. Step-by-step guide (Chinese): [docs/macos-setup.md](docs/macos-setup.md). Port notes: [docs/macos-port-plan.md](docs/macos-port-plan.md).
+
 ### Try the demo
 
 1. Extract the entire portable ZIP into a new folder and double-click `启动tsov.bat` to open the workspace in your browser. The bundle includes General MIDI sounds.

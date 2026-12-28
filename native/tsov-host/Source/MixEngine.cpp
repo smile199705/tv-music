@@ -40,7 +40,7 @@ constexpr size_t kMidiPanicReserveBytes = 32 * 1024;
 
 size_t midiCapacityFor(size_t eventCount)
 {
-    return juce::jmax<size_t>(kMidiPanicReserveBytes, eventCount * 64 + 256);
+    return juce::jmax(kMidiPanicReserveBytes, eventCount * 64 + 256);
 }
 
 size_t eventCursorForSample(const std::vector<tsov::MixTimedEvent>& events, int64_t sample)
@@ -3688,7 +3688,7 @@ bool MixEngine::runMixGraphSelfTest(juce::String& error)
         {
             juce::String loadError;
             synth->load(font.getFullPathName(), 0, 0, sampleRate,
-                        "vendor/fluidsynth/bin/libfluidsynth-3.dll", loadError);
+                        {}, loadError);
         }
 
         if (engine.addSf2Track(std::move(synth), "perf") < 0)

@@ -40,6 +40,7 @@ from ..host.state import global_settings_path, set_global_settings
 from ..host.vst_worker import editor_state_path, note_editor_saved
 from ..host.editor_state import current_session, destination
 from ..midi.export import DRUM_BANK, GM_PROGRAMS
+from ..env import default_live_device_type, supports_exclusive_live_mode
 from .helpers import score_duration
 from .state import EventBus
 
@@ -50,7 +51,8 @@ _LIVE_BLOCK_SIZES = frozenset({132, 256, 512})
 _DEFAULT_LIVE_BLOCK_SIZE = 256
 _LIVE_DEVICE_MODES = frozenset({"shared", "exclusive"})
 _DEFAULT_LIVE_DEVICE_MODE = "shared"
-_DEVICE_TYPE_SHARED = "Windows Audio"
+# 系统共享音频设备类型：Windows = "Windows Audio"，macOS = "CoreAudio"（见 tsov/env.py）
+_DEVICE_TYPE_SHARED = default_live_device_type()
 _DEVICE_TYPE_EXCLUSIVE = "Exclusive"
 
 
@@ -70,6 +72,9 @@ def _resolve_live_device_mode() -> str:
     configured = _validated_live_device_mode(
         get_global_settings().get("live_device_mode")
     )
+    if not supports_exclusive_live_mode():
+        # 非 Windows 没有 WASAPI 独占设备类型：始终按系统共享（CoreAudio/ALSA）播放
+        return "shared"
     return configured or _DEFAULT_LIVE_DEVICE_MODE
 
 
@@ -2086,10 +2091,10 @@ class LiveTransport:
         env_primary = str(os.environ.get("TSOV_LIVE_DEVICE_TYPE", "") or "").strip()
         if env_primary:
             primary = env_primary
-        elif self._device_mode == "exclusive":
+        elif self._device_mode == "exclusive" and supports_exclusive_live_mode():
             primary = _DEVICE_TYPE_EXCLUSIVE
         else:
-            return [_DEVICE_TYPE_SHARED]
+            primary = _DEVICE_TYPE_SHARED
 
         fallback = os.environ.get("TSOV_LIVE_DEVICE_FALLBACK", _DEVICE_TYPE_SHARED)
         out = [primary]
@@ -3833,6 +3838,7 @@ class LiveTransport:
             "device_mode": configured_mode,
             "device_type": active_device_type,
             "device_name": device_name,
+            "exclusive_supported": supports_exclusive_live_mode(),
             "plugin_load": operation,
             "loading": operation.get("state") == "loading",
             "dormant_tracks": dormant_tracks,

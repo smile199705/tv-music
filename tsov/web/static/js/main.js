@@ -155,7 +155,7 @@ async function syncLiveSettings(project = store.project) {
       : 'shared';
     const deviceType = (status && status.device_type)
       ? String(status.device_type)
-      : (deviceMode === 'exclusive' ? 'Exclusive' : 'Windows Audio');
+      : (deviceMode === 'exclusive' ? 'Exclusive' : '');
     setLiveMetrics({
       blockSize,
       deviceMode,
@@ -173,7 +173,19 @@ async function syncLiveSettings(project = store.project) {
     });
     if (status && status.plugin_load) setLiveOperation(status.plugin_load);
     const outSel = $('set-out');
-    if (outSel) outSel.value = deviceMode;
+    if (outSel) {
+      outSel.value = deviceMode;
+      /* 非 Windows（macOS CoreAudio 等）没有 WASAPI 独占模式：隐藏输出模式行与独占提示，
+         共享项改名为「系统默认输出」，其余平台维持原样。 */
+      const exclusiveSupported = !(status && status.exclusive_supported === false);
+      const outRow = outSel.closest('.set-row');
+      if (outRow) outRow.hidden = !exclusiveSupported;
+      const outGroup = outSel.closest('.set-group');
+      const hint = outGroup ? outGroup.querySelector('.set-hint') : null;
+      if (hint) hint.hidden = !exclusiveSupported;
+      const sharedOpt = outSel.querySelector('option[value="shared"]');
+      if (sharedOpt && !exclusiveSupported) sharedOpt.textContent = t('系统默认输出（系统音频）');
+    }
     const devLabel = $('set-device');
     if (devLabel) {
       const devName = status && status.device_name ? String(status.device_name).trim() : '';
@@ -719,7 +731,7 @@ function boot() {
         }
         const appliedMode = (result && result.device_mode) || val;
         const appliedType = (result && result.device_type)
-          || (appliedMode === 'exclusive' ? 'Exclusive' : 'Windows Audio');
+          || (appliedMode === 'exclusive' ? 'Exclusive' : '');
         setLiveMetrics({
           deviceMode: appliedMode,
           deviceType: appliedType,

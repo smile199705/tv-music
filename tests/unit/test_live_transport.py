@@ -608,8 +608,9 @@ def test_device_fallback_to_shared(tmp_path, monkeypatch):
         tmp_path,
     )
     client = transport._ensure_client(project)
-    assert _FakeClient.attempts == ["Exclusive", "Windows Audio"]
-    assert transport._device_type == "Windows Audio"
+    shared_type = lt._DEVICE_TYPE_SHARED
+    assert _FakeClient.attempts == ["Exclusive", shared_type]
+    assert transport._device_type == shared_type
     assert client.revision == 0
 
 

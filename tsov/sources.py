@@ -21,6 +21,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import sys
 import re
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -31,14 +32,30 @@ SCHEMA_VERSION = 1
 GLOBAL_FILE = "sources.json"
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 
-DEFAULT_ROOTS = [
-    "C:/Program Files/Common Files/VST3",
-    "D:/VST3",
-    "D:/Sound source",
-    "D:/VPO",
-    "vendor/vst3",
-    "vendor/soundfonts",
-]
+if os.name == "nt":
+    DEFAULT_ROOTS = [
+        "C:/Program Files/Common Files/VST3",
+        "D:/VST3",
+        "D:/Sound source",
+        "D:/VPO",
+        "vendor/vst3",
+        "vendor/soundfonts",
+    ]
+elif sys.platform == "darwin":
+    DEFAULT_ROOTS = [
+        str(Path.home() / "Library" / "Audio" / "Plug-Ins" / "VST3"),
+        "/Library/Audio/Plug-Ins/VST3",
+        "vendor/vst3",
+        "vendor/soundfonts",
+    ]
+else:
+    DEFAULT_ROOTS = [
+        str(Path.home() / ".vst3"),
+        "/usr/lib/vst3",
+        "/usr/local/lib/vst3",
+        "vendor/vst3",
+        "vendor/soundfonts",
+    ]
 
 _KIND_BY_SUFFIX = {".vst3": "vst3", ".sfz": "sfz", ".sf2": "sf2", ".sf3": "sf2"}
 _SFZ_KEY_RE = re.compile(r"(\w+)\s*=\s*")

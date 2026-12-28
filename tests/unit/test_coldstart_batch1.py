@@ -164,19 +164,27 @@ def test_default_device_mode_is_shared_and_set_device_mode_persists(tmp_path, mo
         lambda patch: persisted.append(dict(patch)) or dict(patch),
     )
 
+    from tsov.env import supports_exclusive_live_mode
+
+    shared_type = lt._DEVICE_TYPE_SHARED
     transport = LiveTransport(EventBus())
     assert transport._device_mode == "shared"
-    assert transport._device_types() == ["Windows Audio"]
+    assert transport._device_types() == [shared_type]
     assert transport.status()["device_mode"] == "shared"
-    assert transport.status()["device_type"] == "Windows Audio"
+    assert transport.status()["device_type"] == shared_type
 
     res = transport.set_device_mode("exclusive")
     assert res["ok"] is True
     assert res["device_mode"] == "exclusive"
-    assert res["device_type"] == "Exclusive"
+    if supports_exclusive_live_mode():
+        assert res["device_type"] == "Exclusive"
+        assert transport._device_types() == ["Exclusive", shared_type]
+    else:
+        # macOS CoreAudio / Linux ALSA 没有 WASAPI 独占设备类型：仍走系统共享类型
+        assert res["device_type"] == shared_type
+        assert transport._device_types() == [shared_type]
     assert res["restarted"] is False
     assert persisted[-1] == {"live_device_mode": "exclusive"}
-    assert transport._device_types() == ["Exclusive", "Windows Audio"]
 
     with pytest.raises(ValueError):
         transport.set_device_mode("asio")
@@ -205,7 +213,8 @@ def test_live_device_mode_and_acquire_device_routes(tmp_path, monkeypatch):
     with TestClient(app) as client:
         st0 = client.get("/api/live/status").json()
         assert st0["device_mode"] == "shared"
-        assert st0["device_type"] == "Windows Audio"
+        assert st0["device_type"] == lt._DEVICE_TYPE_SHARED
+        assert "exclusive_supported" in st0
         assert st0["dormant_tracks"] == []
 
         r_bad = client.post("/api/live/device-mode", json={"mode": "invalid"})
@@ -425,7 +434,7 @@ def test_cpp_host_dormant_parallel_preload_and_hot_wake(tmp_path):
         manifest,
         port=_free_tcp_port(),
         device="null",
-        device_type="Windows Audio",
+        device_type=lt._DEVICE_TYPE_SHARED,
         sample_rate=44100.0,
         block_size=256,
     )

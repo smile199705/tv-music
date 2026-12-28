@@ -61,7 +61,7 @@ export const store = {
   },
   liveBlockSize: 256,
   liveDeviceMode: 'shared',
-  liveDeviceType: 'Windows Audio',
+  liveDeviceType: '',
   liveDormantTracks: [],
   liveWarmup: { active: false, ready: 0, total: 0, currentTrack: '', pendingTracks: [] },
   previewSnapshot: {
@@ -1131,7 +1131,7 @@ export function snapshot() {
     live: {
       blockSize: store.liveBlockSize || 256,
       deviceMode: store.liveDeviceMode || 'shared',
-      deviceType: store.liveDeviceType || 'Windows Audio',
+      deviceType: store.liveDeviceType || '',
       dormantTracks: (store.liveDormantTracks || []).slice(),
       warmup: {
         active: !!(store.liveWarmup && store.liveWarmup.active),

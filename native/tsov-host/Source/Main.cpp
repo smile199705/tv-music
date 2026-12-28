@@ -2061,6 +2061,7 @@ int runPluginEditor(const juce::String& pluginPath,
     // Tear the editor/plugin down while the message loop is still running:
     // Kontakt 8's destructor needs the message thread; doing it after
     // stopDispatchLoop() hangs the process (P78).
+    std::atomic<bool> editorFinished { false };
     juce::Timer::callAfterDelay((int) std::lround(durationSeconds * 1000.0), [&]
     {
         window.setVisible(false);
@@ -2090,10 +2091,17 @@ int runPluginEditor(const juce::String& pluginPath,
 
         engine.close();
         engine.setPlugin(nullptr);
+        editorFinished.store(true);
         juce::MessageManager::getInstance()->stopDispatchLoop();
     });
 
+#if defined(_WIN32)
     juce::MessageManager::getInstance()->runDispatchLoop();
+#else
+    // macOS 控制台进程（非 .app bundle）里 [NSApp run] 会立即返回；用有界消息泵保持窗口/定时器运转。
+    while (! editorFinished.load())
+        juce::MessageManager::getInstance()->runDispatchLoopUntil(50);
+#endif
 
     if (window.getContentComponent() != nullptr)
     {
@@ -3187,7 +3195,7 @@ int runIpcServer(const juce::String& manifestPath,
         }
         if (preloadIndices.size() >= 2)
         {
-            const auto workerCount = juce::jmin<size_t>(4, preloadIndices.size());
+            const auto workerCount = juce::jmin((size_t) 4, preloadIndices.size());
             std::atomic<size_t> cursor { 0 };
             std::vector<std::thread> workers;
             workers.reserve(workerCount);
@@ -3294,7 +3302,7 @@ int runIpcServer(const juce::String& manifestPath,
             return a.ms > b.ms;
         });
         juce::String topSummary;
-        const auto topCount = juce::jmin<size_t>(5, sorted.size());
+        const auto topCount = juce::jmin((size_t) 5, sorted.size());
         for (size_t i = 0; i < topCount; ++i)
         {
             if (i > 0)
@@ -5936,7 +5944,14 @@ int runIpcServer(const juce::String& manifestPath,
         }
     });
 
+#if defined(_WIN32)
     juce::MessageManager::getInstance()->runDispatchLoop();
+#else
+    // macOS 控制台进程（非 .app bundle）里 [NSApp run] 会立即返回，IPC 服务刚 ready 就退出；
+    // 改用有界消息泵循环，直到 running 置否（shutdown）或 stopDispatchLoop。
+    while (running.load())
+        juce::MessageManager::getInstance()->runDispatchLoopUntil(50);
+#endif
 
     running.store(false);
     listener.close();

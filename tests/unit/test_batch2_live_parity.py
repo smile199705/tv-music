@@ -13,13 +13,13 @@ from fastapi.testclient import TestClient
 
 from tsov.core.notes import Note
 from tsov.core.score import Instrument, Score, Track
-from tsov.host.host_client import HostClient
+from tsov.host.host_client import HostClient, resolve_host_binary
 from tsov.host.live import score_to_graph
 from tsov.webapp import create_app
 from tsov.webapp.live_transport import LiveUnsupported, _audio_asset_for
 
 _ROOT = Path(__file__).resolve().parents[2]
-_HOST_BIN = _ROOT / "native" / "tsov-host" / "build" / "bin" / "Release" / "tsov-host.exe"
+_HOST_BIN = resolve_host_binary(_ROOT)
 _SF2 = _ROOT / "vendor" / "soundfonts" / "FluidR3_GM.sf2"
 _HAS_HOST_AND_SF2 = _HOST_BIN.is_file() and _SF2.is_file()
 

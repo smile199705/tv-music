@@ -38,6 +38,10 @@
 
 ## 快速开始
 
+### macOS 本机运行（源码）
+
+macOS 用户可以直接从源码运行：双击仓库根目录的 `启动tsov.command`（首次自动安装依赖、下载音色库并编译原生宿主），也可以分步执行 `bash scripts/setup_macos.sh` 和 `bash scripts/start_web.sh`。零基础步骤见 [macOS 小白教程](docs/macos-setup.md)，改造说明见 [macOS 运行改造计划](docs/macos-port-plan.md)。
+
 ### 先听听看
 
 1、将便携包完整解压到新文件夹，双击 `启动tsov.bat`，浏览器会自动打开工作台。便携包自带基础音色。
