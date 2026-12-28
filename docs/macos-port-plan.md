@@ -71,10 +71,31 @@
 - 端到端：`tsov host render` / `tsov render` 离线合成 WAV 有非零峰值；`tsov web` 启动后 `/api/live/status` 返回 `device_type=CoreAudio`、`exclusive_supported=false`；播放一个钢琴工程返回 `ok`，`playing=true`，`device_name` 为当前输出设备，停止正常。
 - 原生自检：`tsov-host --selftest --device null` 输出 `selftest=ok` 且不再出现 `SF2 ... failed`。
 
+### 阶段 6：VST3 插件链路实测（Dexed 1.1.1，免费开源）
+- 安装：GitHub 下载 `Dexed-1.1.1-macOS.zip` 解压，`Dexed.vst3` 拷到 `~/Library/Audio/Plug-Ins/VST3/` 与仓库 `vendor/vst3/`（`vendor/` 已 gitignore），`xattr -dr com.apple.quarantine` 去隔离。
+- 修复：
+  - `native/tsov-host/Source/PluginHost.cpp`：`defaultSearchPaths()` 原来写死 Windows 的两个目录，改为平台相关（macOS：`~/Library/Audio/Plug-Ins/VST3`、`/Library/Audio/Plug-Ins/VST3`），并支持 `TSOV_VST3_PATH` 环境变量追加搜索目录。
+  - `tsov/webapp/live_transport.py`：`_resolve_plugin()` 识别 macOS bundle（`Contents/MacOS/*`，文件名无 `.vst3` 后缀），否则实时播放报「VST3 插件不存在」；离线渲染（dawdreamer）本来就接受 bundle 目录。
+- 实测：
+  - `tsov-host --scan-vst3` → `vst3_count=1`（`plugin=Dexed / format=VST3`）。
+  - `tsov-host --plugin-test <Dexed.vst3>` → `plugin=Dexed sample_rate=48000 parameters=2264 peak=0.132158 plugin_test=ok`。
+  - `tsov-host --plugin-live <Dexed.vst3> --device null` → `run=ok`。
+  - 离线渲染：`VST3Source("vendor/vst3/Dexed.vst3").render(...)`（dawdreamer 常驻 worker 子进程）peak≈0.132；`tsov render output/mac-vst3-test/score.json -o out.wav`（VST3 轨道工程）生成非零 WAV（peak≈0.097）。
+  - 实时播放：工程含 `program: "vst3:vendor/vst3/Dexed.vst3"` 轨道，`POST /api/projects/<name>/play` 返回 200，`/api/live/status` 显示 `playing=true`、`plugin_load.state=ready`、`device_type=CoreAudio`，停止正常。
+  - 音源库：`SourceLibrary.scan()` 识别 `~/Library/Audio/Plug-Ins/VST3/Dexed.vst3` 与 `vendor/soundfonts/FluidR3_GM.sf2`。
+
+### 阶段 7：macOS 一键开箱包（`scripts/make_bundle.py --platform macos`）
+- `make_bundle.py` 增加 `--platform {auto,win,macos}`（默认 auto：macOS 上出 macOS 包，Windows/Linux 上保持原 Windows 流程与全部原有门禁不变）。
+- macOS 包结构：`启动tsov.command`（`scripts/bundle-template/start-tsov-macos.command`）+ `bootstrap.py`（跨平台化：POSIX venv 布局 `bin/python`、`lib/python3.12/site-packages`、`python-base/bin/python3`、`Contents/MacOS/*` 宿主路径、FluidSynth/ffmpeg 按系统查找）+ `python-base/`（python-build-standalone）+ 最小 venv（46 个发行包，约 242 MB）+ `vendor/soundfonts/FluidR3_GM.sf2` + `native/tsov-host/build/bin/tsov-host` + 文档/许可/示例工程。
+- 搬家自愈：`bootstrap.fixup()` 在 macOS 上重写 `pyvenv.cfg`、重建 `tsov/.venv/bin/python → python-base/bin/python3` 链接、还原 `_sysconfigdata` 的 `@TSOV_PYTHON_BASE@` 占位符；`sanitize_portable_paths()` 打包前抹掉 symlink 与绝对路径；`sanitize_python_base()` 抹掉 python-build-standalone 里写死的开发机路径（否则私有路径门禁失败）。
+- 门禁：`gate_command`（LF、可执行位、调用包内 python/bootstrap）、`verify_zip_command`（zip 内 UTF-8 标志 + 可执行位）、包内 `bootstrap.py check` 全部通过。
+- 产物与验证：`work/verify/v03-bundle/tsov-v0.3.2-macos-arm64.zip`（约 256 MB）；解压到全新临时目录后运行 `bootstrap.py check` 全部 OK；经 `启动tsov.command` 启动，`/api/health` 返回 ok，`/api/live/status` 为 `CoreAudio`、`exclusive_supported=false`。
+- 测试：`tests/unit/test_make_bundle.py` 新增 macOS 平台辅助、标记过滤、macOS 门禁、路径抹除、zip 可执行位等用例（21 passed）。
+
 ## 4. 已知限制与后续可做项
 
-- **VST3 插件**：macOS 原生 VST3 bundle 可被 `sources.py` 扫描与识别（已补 `Contents/MacOS/*` 校验），但本机未安装 VST3 插件，未做实际插件加载验证；建议安装一个免费 VST3（如 Dexed / Surge XT）后按 `docs/setup-engines.md` 实测。
+- **VST3 插件**：已用免费开源的 Dexed 1.1.1 完成扫描 / 离线渲染 / 实时播放全链路实测（见阶段 6）。仍未验证付费插件、插件编辑器窗口与插件 state 持久化在 macOS 下的显示/保存；`dawdreamer` 原生窗口泵在部分插件上可能需要额外处理。
 - **可选转录引擎（RMVPE / GAME）**：属于大模型可选组件，本次只修了 GAME venv 路径的跨平台；并未在 macOS 上验证安装流程，未安装时相关功能按原有逻辑报错提示，不影响核心编曲/播放/导出。
-- **macOS 便携包**：本次提供的是源码本机运行方案（一键脚本），未改造 `scripts/make_bundle.py` 的 Windows 便携包打包流程。
+- **macOS 便携包**：已支持 `python scripts/make_bundle.py --platform macos`（见阶段 7）；包内不随附 FluidSynth / ffmpeg（需目标机 `brew install fluid-synth ffmpeg`），且 Python 运行时为构建机架构（Apple Silicon 上生成 arm64 包）。
 - **录音权限**：macOS 首次使用麦克风会弹权限框；需要给启动终端（Terminal / iTerm）授权。
 - **已有 Windows 写入的全局设置**：若 `live_device_mode` 曾设为 `exclusive`，在 macOS 上会自动按 `shared`（CoreAudio）处理，无需手动清理。

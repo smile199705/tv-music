@@ -331,6 +331,11 @@ def _resolve_plugin(program: str) -> Path | None:
         for inner in sorted(path.glob("Contents/*/*.vst3")):
             if inner.is_file():
                 return inner.resolve()
+        # macOS/Linux bundle：可执行文件在 Contents/MacOS/<name>（无 .vst3 后缀），
+        # 宿主与 dawdreamer 都接受 bundle 目录本身。
+        for inner in sorted(path.glob("Contents/MacOS/*")):
+            if inner.is_file():
+                return path.resolve()
     return None
 
 

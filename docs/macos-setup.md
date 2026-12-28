@@ -231,10 +231,58 @@ Windows 用法见仓库根目录 `README.zh-CN.md`，或者直接用原来的便
 | 验证原生宿主 | `./native/tsov-host/build/bin/tsov-host --selftest --device null` |
 | 离线渲染一个工程 | `tsov/.venv/bin/tsov render <score.json> -o out.wav` |
 | 用 MCP 给 Agent 接 | 工作目录设为仓库根目录，命令用 `tsov/.venv/bin/python -m tsov.cli mcp`（需要写入时加 `--allow-write`） |
+| 扫描已装 VST3 插件 | `./native/tsov-host/build/bin/tsov-host --scan-vst3`（扫描 `~/Library/Audio/Plug-Ins/VST3`、`/Library/Audio/Plug-Ins/VST3` 及 `TSOV_VST3_PATH` 里的目录） |
+| 测试某个 VST3 插件 | `./native/tsov-host/build/bin/tsov-host --plugin-test <插件.vst3>` |
+| 试听某个 VST3 插件 | `./native/tsov-host/build/bin/tsov-host --plugin-live <插件.vst3> --device null` |
+| 打 macOS 一键包 | `tsov/.venv/bin/python scripts/make_bundle.py --platform macos`（产物在 `work/verify/v03-bundle/tsov-v<版本>-macos-<架构>.zip`） |
 
 ---
 
-## 六、给想深入了解的人：这次改了哪里
+## 六、进阶：装一个免费的 VST3 插件（以 Dexed 为例）
+
+1. 到 Dexed 的发布页（<https://github.com/asb2m10/dexed/releases>）下载 `Dexed-<版本>-macOS.zip`，解压。
+2. 把里面的 `Dexed.vst3` 整个文件夹拷到 `~/Library/Audio/Plug-Ins/VST3/`（也可以放在仓库的 `vendor/vst3/`）。
+3. 去掉浏览器下载带来的隔离属性（否则系统会拦截未签名/临时签名的插件）：
+
+   ```bash
+   xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/Dexed.vst3
+   ```
+
+4. 自测（三条命令都应输出 `ok`）：
+
+   ```bash
+   H=./native/tsov-host/build/bin/tsov-host
+   $H --scan-vst3                                   # 应能看到 vst3_count=1、plugin=Dexed
+   $H --plugin-test ~/Library/Audio/Plug-Ins/VST3/Dexed.vst3   # 末尾 plugin_test=ok
+   $H --plugin-live ~/Library/Audio/Plug-Ins/VST3/Dexed.vst3 --device null   # 末尾 run=ok
+   ```
+
+5. 在工作台里用：新建或打开一个工程，把某条轨道的 `instrument` 改成
+   `"backend": "vst3", "program": "vst3:~/Library/Audio/Plug-Ins/VST3/Dexed.vst3"`（`vst3:` 后面写绝对路径或相对仓库根目录的路径），
+   然后点播放即可。没有装 VST3 插件时，其它功能（GM 音色、导入导出、编辑）不受影响。
+
+小提示：`tsov-host --scan-vst3` 默认扫描的是系统 VST3 目录；想让它额外扫描仓库里的 `vendor/vst3`，运行前加
+`TSOV_VST3_PATH="$PWD/vendor/vst3"`。插件由独立子进程加载（崩溃不会带崩服务），首次加载需要 1 秒左右。
+
+---
+
+## 七、进阶：打一个 macOS 一键开箱包（可选）
+
+已经在本机跑通后，可以把「源码 + 自带 Python 运行时 + 最小依赖 + GM 音色库 + 原生宿主」打成一个 zip 发给别的 Mac：
+
+```bash
+bash scripts/setup_macos.sh                         # 确保宿主已编译、音色库已下载
+tsov/.venv/bin/python scripts/make_bundle.py --platform macos   # 全流程：stage → 门禁 → 包内自检 → 压缩
+```
+
+- 产物：`work/verify/v03-bundle/tsov-v<版本>-macos-<架构>.zip`（当前约 250 MB），解压后双击 `启动tsov.command` 即可。
+- 包内自检会自动运行一遍 `bootstrap.py check`（宿主自检、tsov 导入、Web 壳、dawdreamer、FluidSynth、音色库、ffmpeg）。
+- 目标机仍然需要 `brew install fluid-synth ffmpeg`（这两个库不随包分发）；Python 运行时与音色库已经自带。
+- 只出 stage 不压缩：加 `--skip-zip`；Windows 包仍用原来的无参命令行（`python scripts/make_bundle.py`），原逻辑未变。
+
+---
+
+## 八、给想深入了解的人：这次改了哪里
 
 改造清单、设计原则和已知限制写在 [`docs/macos-port-plan.md`](macos-port-plan.md)。
 

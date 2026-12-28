@@ -197,3 +197,117 @@ def test_bound_port_and_sfz_diagnostics(tmp_path, capsys, monkeypatch):
     missing = tmp_path / "missing.sfz"
     assert bootstrap._check_sfz(missing) == 1
     assert "找不到 SFZ" in capsys.readouterr().out
+
+
+def test_platform_helpers_keep_windows_defaults():
+    mod = _load_make_bundle()
+    assert mod.host_bin_rel() == mod.HOST_EXE
+    assert mod.host_bin_rel("win") == mod.HOST_EXE
+    assert mod.host_bin_rel("macos") == mod.HOST_BIN_MAC
+    assert "vendor/soundfonts/FluidR3_GM.sf2" in mod.vendor_files("macos")
+    assert not any(x.endswith((".dll", ".exe")) for x in mod.vendor_files("macos"))
+    assert mod.default_platform() in ("win", "macos")
+
+
+def test_marker_excludes_platform():
+    mod = _load_make_bundle()
+    # Windows 包：!= win32 的依赖不装
+    assert mod._marker_excludes_platform("sys_platform != 'win32'", "win")
+    assert not mod._marker_excludes_platform("sys_platform == 'win32'", "win")
+    # macOS 包：win32-only / 非 darwin 的依赖不装
+    assert mod._marker_excludes_platform("sys_platform == 'win32'", "macos")
+    assert mod._marker_excludes_platform("sys_platform != 'darwin'", "macos")
+    assert not mod._marker_excludes_platform("sys_platform == 'darwin'", "macos")
+    assert not mod._marker_excludes_platform("extra == 'dev'", "macos")
+
+
+def test_macos_gate_stage_allows_command_launcher(tmp_path: Path):
+    mod = _load_make_bundle()
+    host = tmp_path / mod.HOST_BIN_MAC
+    host.parent.mkdir(parents=True)
+    host.write_bytes(b"bin")
+    (tmp_path / "启动tsov.command").write_text("#!/bin/bash\n", encoding="utf-8")
+    (tmp_path / "bootstrap.py").write_text("ok", encoding="utf-8")
+    mod.gate_stage(tmp_path, set(), "macos")
+    (tmp_path / "extra.txt").write_text("leak", encoding="utf-8")
+    with pytest.raises(SystemExit):
+        mod.gate_stage(tmp_path, set(), "macos")
+
+
+def test_macos_vendor_whitelist_gate(tmp_path: Path):
+    mod = _load_make_bundle()
+    sf2 = tmp_path / "vendor" / "soundfonts" / "FluidR3_GM.sf2"
+    sf2.parent.mkdir(parents=True)
+    sf2.write_bytes(b"x")
+    (tmp_path / "vendor" / "README.txt").write_text("ok", encoding="utf-8")
+    mod.gate_vendor_minimal(tmp_path, "macos")
+    extra = tmp_path / "vendor" / "fluidsynth" / "bin" / "libfluidsynth-3.dll"
+    extra.parent.mkdir(parents=True)
+    extra.write_bytes(b"x")
+    with pytest.raises(SystemExit):
+        mod.gate_vendor_minimal(tmp_path, "macos")
+
+
+def test_gate_command_requires_lf_exec_and_bootstrap_call(tmp_path: Path):
+    mod = _load_make_bundle()
+    launcher = tmp_path / "启动tsov.command"
+    launcher.write_text("#!/bin/bash\n\"$ROOT/python-base/bin/python3\" \"$ROOT/bootstrap.py\"\n", encoding="utf-8")
+    launcher.chmod(0o755)
+    mod.gate_command(tmp_path)
+    launcher.chmod(0o644)
+    with pytest.raises(SystemExit):
+        mod.gate_command(tmp_path)
+    launcher.chmod(0o755)
+    launcher.write_bytes(launcher.read_bytes().replace(b"\n", b"\r\n"))
+    with pytest.raises(SystemExit):
+        mod.gate_command(tmp_path)
+
+
+def test_sanitize_portable_paths_macos_layout(tmp_path: Path):
+    mod = _load_make_bundle()
+    venv = tmp_path / "tsov" / ".venv"
+    sp = venv / mod.MACOS_VENV_SITE
+    sp.mkdir(parents=True)
+    (venv / "bin").mkdir()
+    (venv / "bin" / "python").symlink_to("/opt/does/not/exist/python3")
+    (venv / "pyvenv.cfg").write_text("home = /Users/someone/python\nversion_info = 3.12\n", encoding="utf-8")
+    (sp / "_editable_impl_tsov.pth").write_text("/abs/stage\n", encoding="utf-8")
+    (sp / "tsov-0.3.2.dist-info").mkdir()
+    (sp / "tsov-0.3.2.dist-info" / "direct_url.json").write_text("{}", encoding="utf-8")
+    mod.sanitize_portable_paths(tmp_path, "macos")
+    assert (venv / "pyvenv.cfg").read_text(encoding="utf-8").splitlines()[0] == "home = python-base/bin"
+    assert not (venv / "bin" / "python").exists()
+    assert "/abs/stage" not in (sp / "_editable_impl_tsov.pth").read_text(encoding="utf-8")
+    assert not (sp / "tsov-0.3.2.dist-info" / "direct_url.json").exists()
+
+
+def test_verify_zip_command_requires_exec_bit(tmp_path: Path):
+    import zipfile
+
+    mod = _load_make_bundle()
+    folder = "tsov-v0.3.2-macos-arm64"
+
+    def _make(path: Path, mode: int) -> None:
+        with zipfile.ZipFile(path, "w") as zf:
+            info = zipfile.ZipInfo(f"{folder}/启动tsov.command")
+            info.external_attr = (mode & 0o777) << 16
+            zf.writestr(info, "#!/bin/bash\necho ok\n")
+            info.flag_bits |= 0x800
+
+    good = tmp_path / "good.zip"
+    _make(good, 0o755)
+    # zipfile.writestr 不保留 UTF-8 标志位，用真实文件写入路径重做
+    src = tmp_path / "src" / "启动tsov.command"
+    src.parent.mkdir()
+    src.write_text("#!/bin/bash\necho ok\n", encoding="utf-8")
+    src.chmod(0o755)
+    good2 = tmp_path / "good2.zip"
+    with zipfile.ZipFile(good2, "w") as zf:
+        zf.write(src, f"{folder}/启动tsov.command")
+    mod.verify_zip_command(good2, folder)
+    src.chmod(0o644)
+    bad = tmp_path / "bad.zip"
+    with zipfile.ZipFile(bad, "w") as zf:
+        zf.write(src, f"{folder}/启动tsov.command")
+    with pytest.raises(SystemExit):
+        mod.verify_zip_command(bad, folder)

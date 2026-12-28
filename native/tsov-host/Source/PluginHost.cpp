@@ -221,8 +221,23 @@ struct ScopedPluginSuspension
 juce::StringArray PluginHost::defaultSearchPaths()
 {
     juce::StringArray paths;
+#if defined(_WIN32)
     paths.add("C:/Program Files/Common Files/VST3");
     paths.add("D:/VST3");
+#elif defined(__APPLE__)
+    paths.add(juce::File::getSpecialLocation(juce::File::userHomeDirectory)
+                   .getChildFile("Library/Audio/Plug-Ins/VST3").getFullPathName());
+    paths.add("/Library/Audio/Plug-Ins/VST3");
+#else
+    paths.add(juce::File::getSpecialLocation(juce::File::userHomeDirectory)
+                   .getChildFile(".vst3").getFullPathName());
+    paths.add("/usr/lib/vst3");
+    paths.add("/usr/local/lib/vst3");
+#endif
+    const auto extra = juce::SystemStats::getEnvironmentVariable("TSOV_VST3_PATH", {});
+    if (extra.isNotEmpty())
+        paths.addTokens(extra, juce::String(juce::File::getSeparatorString()), "\"");
+    paths.removeEmptyStrings();
     return paths;
 }
 

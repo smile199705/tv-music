@@ -30,13 +30,29 @@ from threading import Lock, Thread
 
 ROOT = Path(__file__).resolve().parent
 VENV = ROOT / "tsov" / ".venv"
-VENV_PY = VENV / "Scripts" / "python.exe"
-BASE_PY = ROOT / "python-base" / "python.exe"
 GAME_VENV = ROOT / "vendor" / "GAME" / ".venv"
-GAME_PY = GAME_VENV / "Scripts" / "python.exe"
-FFMPEG = ROOT / "ffmpeg" / "ffmpeg.exe"
-FFPROBE = ROOT / "ffmpeg" / "ffprobe.exe"   # 2026-10-09：v0.1.5 漏打此件 → 链路 WinError 2（用户实报）
 LOG_PATH = ROOT / "启动日志.txt"
+
+IS_WIN = os.name == "nt"
+if IS_WIN:
+    VENV_PY = VENV / "Scripts" / "python.exe"
+    BASE_PY = ROOT / "python-base" / "python.exe"
+    GAME_PY = GAME_VENV / "Scripts" / "python.exe"
+    FFMPEG = ROOT / "ffmpeg" / "ffmpeg.exe"
+    FFPROBE = ROOT / "ffmpeg" / "ffprobe.exe"   # 2026-10-09：v0.1.5 漏打此件 → 链路 WinError 2（用户实报）
+    SITE_PACKAGES = VENV / "Lib" / "site-packages"
+    HOST_BIN = ROOT / "native" / "tsov-host" / "build" / "bin" / "Release" / "tsov-host.exe"
+    LAUNCHER = "启动tsov.bat"
+else:
+    # macOS（POSIX）布局：venv 在 bin/ lib/python3.12/site-packages；python-base 的 bin 在内部
+    VENV_PY = VENV / "bin" / "python"
+    BASE_PY = ROOT / "python-base" / "bin" / "python3"
+    GAME_PY = GAME_VENV / "bin" / "python"
+    FFMPEG = ROOT / "ffmpeg" / "ffmpeg"
+    FFPROBE = ROOT / "ffmpeg" / "ffprobe"
+    SITE_PACKAGES = VENV / "lib" / "python3.12" / "site-packages"
+    HOST_BIN = ROOT / "native" / "tsov-host" / "build" / "bin" / "tsov-host"
+    LAUNCHER = "启动tsov.command"
 _LOG_LOCK = Lock()
 _SECRET_RE = re.compile(
     r"(?i)\b(api[_-]?key|access[_-]?token|refresh[_-]?token|token|password|passwd|secret|authorization)"
@@ -167,24 +183,65 @@ def _ensure_standard_python(venv_dir: Path) -> None:
             print(f"[警告] 启动器替换失败：{target} —— {e}")
 
 
+def _ensure_posix_venv_python(venv_dir: Path) -> None:
+    """macOS/Linux：把 venv 的 bin/python 指回包内 python-base（可随目录搬家，幂等）。"""
+    bin_dir = venv_dir / "bin"
+    bin_dir.mkdir(parents=True, exist_ok=True)
+    target = str(BASE_PY)
+    link = bin_dir / "python"
+    try:
+        if link.is_symlink() and os.readlink(link) == target and BASE_PY.is_file():
+            return
+        if link.exists() or link.is_symlink():
+            link.unlink()
+        link.symlink_to(target)
+    except OSError as e:
+        print(f"[警告] venv 启动器链接失败：{link} —— {e}")
+
+
+def _restore_python_base_placeholder() -> None:
+    """还原 python-base 内 _sysconfigdata 的安装前缀占位符（打包时为抹掉开发机路径而替换）。"""
+    marker = "@TSOV_PYTHON_BASE@"
+    base_dir = ROOT / "python-base"
+    if not base_dir.is_dir():
+        return
+    for p in base_dir.glob("lib/python*/_sysconfigdata*.py"):
+        try:
+            text = p.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        if marker in text:
+            _write_if_changed(p, text.replace(marker, str(base_dir)))
+
+
 def fixup() -> None:
     """搬家修复：所有写死的绝对路径 → 当前目录（幂等）。"""
     base = str(ROOT / "python-base")
     # 主 venv：基座指向 + tsov 包定位（editable .pth → 本包根）
-    _rewrite_home(VENV / "pyvenv.cfg", base)
-    _write_if_changed(VENV / "Lib" / "site-packages" / "_editable_impl_tsov.pth", str(ROOT) + "\n")
-    for du in (VENV / "Lib" / "site-packages").glob("tsov-*.dist-info/direct_url.json"):
+    if IS_WIN:
+        _rewrite_home(VENV / "pyvenv.cfg", base)
+    else:
+        _rewrite_home(VENV / "pyvenv.cfg", str(BASE_PY.parent))
+        _restore_python_base_placeholder()
+    _write_if_changed(SITE_PACKAGES / "_editable_impl_tsov.pth", str(ROOT) + "\n")
+    for du in SITE_PACKAGES.glob("tsov-*.dist-info/direct_url.json"):
         try:
             du.unlink()   # 纯元数据，含开发机绝对路径，删掉更干净
         except OSError:
             pass
-    _ensure_standard_python(VENV)
+    if IS_WIN:
+        _ensure_standard_python(VENV)
+    else:
+        _ensure_posix_venv_python(VENV)
     # GAME venv：基座指向 + 接线（让它能看到主 venv 的 torch 等）；最小可播包不含 GAME 时跳过
     if GAME_VENV.is_dir():
-        _rewrite_home(GAME_VENV / "pyvenv.cfg", base)
-        _write_if_changed(GAME_VENV / "Lib" / "site-packages" / "tsovvenv.pth",
-                          str(VENV / "Lib" / "site-packages") + "\n")
-        _ensure_standard_python(GAME_VENV)
+        _rewrite_home(GAME_VENV / "pyvenv.cfg", base if IS_WIN else str(BASE_PY.parent))
+        game_sp = (GAME_VENV / "Lib" / "site-packages") if IS_WIN else (GAME_VENV / "lib" / "python3.12" / "site-packages")
+        _write_if_changed(game_sp / "tsovvenv.pth", str(SITE_PACKAGES) + "\n")
+        if IS_WIN:
+            _ensure_standard_python(GAME_VENV)
+        else:
+            _ensure_posix_venv_python(GAME_VENV)
 
 
 def _clean_env() -> dict[str, str]:
@@ -212,6 +269,32 @@ def _run(cmd: list[str], timeout: float = 120.0) -> subprocess.CompletedProcess:
     return result
 
 
+def _find_posix_fluidsynth() -> str | None:
+    """macOS/Linux 上查找 FluidSynth 动态库（与 tsov-host 的候选顺序保持一致）。"""
+    import ctypes.util
+
+    candidates = [
+        os.environ.get("TSOV_FLUIDSYNTH_LIB", ""),
+        str(ROOT / "vendor" / "fluidsynth" / "lib" / "libfluidsynth.3.dylib"),
+        "/opt/homebrew/lib/libfluidsynth.3.dylib",
+        "/usr/local/lib/libfluidsynth.3.dylib",
+        str(ROOT / "vendor" / "fluidsynth" / "lib" / "libfluidsynth.so.3"),
+        "/usr/lib/aarch64-linux-gnu/libfluidsynth.so.3",
+        "/usr/lib/x86_64-linux-gnu/libfluidsynth.so.3",
+        "/usr/lib/libfluidsynth.so.3",
+    ]
+    for c in candidates:
+        if c and Path(c).is_file():
+            return c
+    sm = sys.platform == "darwin"
+    found = ctypes.util.find_library("fluidsynth")
+    if found:
+        if sm and not os.path.isabs(found):
+            return f"dlopen({found})"
+        return found
+    return None
+
+
 def check() -> int:
     """环境自检（打包验收 / 用户排障用）。"""
     print("========== tsov 一键包 · 环境自检 ==========")
@@ -225,12 +308,12 @@ def check() -> int:
         _event("bootstrap.check.item", "ok" if good else "error", component=repr(label))
 
     mark(BASE_PY.is_file(), "python-base（自带的 Python 运行时）")
-    host = ROOT / "native" / "tsov-host" / "build" / "bin" / "Release" / "tsov-host.exe"
+    host = HOST_BIN
     if host.is_file():
         result = _run([str(host), "--selftest", "--device", "null"], timeout=90)
         mark(result.returncode == 0 and "selftest=ok" in result.stdout, "原生音频宿主自检")
     else:
-        mark(False, "原生音频宿主 tsov-host.exe")
+        mark(False, f"原生音频宿主 {host.name}")
     mark(VENV_PY.is_file(), "tsov 运行环境（tsov/.venv）")
     if GAME_PY.is_file():
         mark(True, "GAME 运行环境（vendor/GAME/.venv）")
@@ -246,7 +329,7 @@ def check() -> int:
         mark(r.returncode == 0, "Web 壳导入（FastAPI 路由）", (r.stdout.strip() or r.stderr.strip())[:200])
         r = _run([str(VENV_PY), "-c", "import dawdreamer as d; print(getattr(d, '__version__', '?'))"], timeout=60)
         mark(r.returncode == 0, "dawdreamer（VST3 worker 宿主）", (r.stdout.strip() or r.stderr.strip())[:200])
-        if (VENV / "Lib" / "site-packages" / "torch").is_dir():
+        if (SITE_PACKAGES / "torch").is_dir():
             r = _run([str(VENV_PY), "-c", "import torch; print(torch.__version__, '| CUDA:', torch.cuda.is_available())"], timeout=300)
             mark(r.returncode == 0, "torch（转录/渲染依赖）", (r.stdout.strip() or r.stderr.strip())[:200])
         else:
@@ -255,14 +338,21 @@ def check() -> int:
         r = _run([str(GAME_PY), "-c", "import torch; print('game → torch', torch.__version__)"], timeout=300)
         mark(r.returncode == 0, "GAME venv 接线（共用主环境 torch）", (r.stdout.strip() or r.stderr.strip())[:200])
 
-    engine_files = [
-        ("FluidSynth DLL", ROOT / "vendor" / "fluidsynth" / "bin" / "libfluidsynth-3.dll"),
-        ("FluidSynth 依赖 SDL3.dll", ROOT / "vendor" / "fluidsynth" / "bin" / "SDL3.dll"),
-        ("FluidSynth 依赖 sndfile.dll", ROOT / "vendor" / "fluidsynth" / "bin" / "sndfile.dll"),
-        ("GM 音色库", ROOT / "vendor" / "soundfonts" / "FluidR3_GM.sf2"),
-    ]
-    for label, p in engine_files:
-        mark(p.is_file(), label, f"{p.stat().st_size:,}B" if p.is_file() else str(p))
+    if IS_WIN:
+        engine_files = [
+            ("FluidSynth DLL", ROOT / "vendor" / "fluidsynth" / "bin" / "libfluidsynth-3.dll"),
+            ("FluidSynth 依赖 SDL3.dll", ROOT / "vendor" / "fluidsynth" / "bin" / "SDL3.dll"),
+            ("FluidSynth 依赖 sndfile.dll", ROOT / "vendor" / "fluidsynth" / "bin" / "sndfile.dll"),
+            ("GM 音色库", ROOT / "vendor" / "soundfonts" / "FluidR3_GM.sf2"),
+        ]
+        for label, p in engine_files:
+            mark(p.is_file(), label, f"{p.stat().st_size:,}B" if p.is_file() else str(p))
+    else:
+        found = _find_posix_fluidsynth()
+        mark(found is not None, "FluidSynth 动态库（宿主动态加载）",
+             found or "未找到——请先在终端执行：brew install fluid-synth")
+        sf2 = ROOT / "vendor" / "soundfonts" / "FluidR3_GM.sf2"
+        mark(sf2.is_file(), "GM 音色库", f"{sf2.stat().st_size:,}B" if sf2.is_file() else str(sf2))
     rmvpe_dir = ROOT / "vendor" / "RMVPE"
     if rmvpe_dir.is_dir():
         p = rmvpe_dir / "rmvpe.pt"
@@ -275,8 +365,14 @@ def check() -> int:
         mark(len(pts) > 0, "GAME 权重（pretrained/*.pt）", f"{len(pts)} 个文件")
     else:
         print("[跳过] GAME 权重（最小可播包不含转录引擎）")
-    mark(FFMPEG.is_file(), "ffmpeg（音频处理）")
-    mark(FFPROBE.is_file(), "ffprobe（时长探测；缺它跑链报 WinError 2）")
+    if IS_WIN:
+        mark(FFMPEG.is_file(), "ffmpeg（音频处理）")
+        mark(FFPROBE.is_file(), "ffprobe（时长探测；缺它跑链报 WinError 2）")
+    else:
+        ff = shutil.which("ffmpeg") or (str(FFMPEG) if FFMPEG.is_file() else None)
+        fp = shutil.which("ffprobe") or (str(FFPROBE) if FFPROBE.is_file() else None)
+        mark(ff is not None, "ffmpeg（音频处理）", ff or "未安装——请执行：brew install ffmpeg")
+        mark(fp is not None, "ffprobe（时长探测）", fp or "未安装——请执行：brew install ffmpeg")
     # git 可选（2026-10-09 打包器审计）：版本回滚/收藏的加分项，缺了其余功能不受影响——信息行不设门禁
     mark(True, "git（可选·版本回滚/收藏）", shutil.which("git") or "未安装——版本功能自动停用，其余不受影响")
 
@@ -352,6 +448,8 @@ def _print_port_recovery(port: int) -> None:
     print("      netstat 看不到这类占用。请在 PowerShell 查占用进程：")
     print(f"      Get-NetTCPConnection -State Bound -LocalPort {port} | Select-Object LocalAddress,LocalPort,OwningProcess")
     print(f"      再用 Get-Process -Id <OwningProcess> 查看程序；退出冲突程序后重启，或试：启动tsov.bat --port {alternate}")
+    if not IS_WIN:
+        print(f"      macOS 可查占用：lsof -nP -iTCP:{port} -sTCP:LISTEN ；或换端口：启动tsov.command --port {alternate}")
     print(f"      详细现场记录：{LOG_PATH}")
 
 
@@ -386,7 +484,7 @@ def _run_main(argv: list[str]) -> int:
     fixup()
     if not VENV_PY.is_file():
         print("[错误] 找不到 tsov 运行环境 —— 请确认整个文件夹已完整解压（不要只把单个文件拖出来），")
-        print("       然后双击「启动tsov.bat」再试。")
+        print(f"       然后双击「{LAUNCHER}」再试。")
         _event("launcher.import", "error", reason="venv_missing")
         return 2
     r = _run([str(VENV_PY), "-c", "import tsov"], timeout=120)

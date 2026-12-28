@@ -35,6 +35,7 @@ from __future__ import annotations
 import argparse
 import importlib.metadata as md
 import os
+import platform as platform_mod
 import re
 import shutil
 import subprocess
@@ -46,9 +47,13 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 TEMPLATE = REPO / "scripts" / "bundle-template"
 HOST_EXE = "native/tsov-host/build/bin/Release/tsov-host.exe"
+HOST_BIN_MAC = "native/tsov-host/build/bin/tsov-host"
 DEFAULT_STAGE = REPO / "work" / "tmp" / "tsov-bundle"
 DEFAULT_OUT_DIR = REPO / "work" / "verify" / "v03-bundle"
 DESKTOP = Path(os.environ.get("USERPROFILE", "C:/")) / "Desktop"
+MACOS_VENV_SITE = "lib/python3.12/site-packages"
+WIN_VENV_SITE = "Lib/site-packages"
+VENV_SITE_REL = {"win": WIN_VENV_SITE, "macos": MACOS_VENV_SITE}
 
 # 根级白名单（绝不把 .env / output / knowledge / skills / samples / .git 带进去）
 ROOT_DIRS = ["tsov", "vendor", "scripts", "docs", "presets"]
@@ -74,6 +79,23 @@ VENDOR_FILES = [
     "vendor/soundfonts/FluidR3_GM.sf2",
 ]
 
+# macOS 最小白名单：FluidSynth 由 Homebrew 提供（不做 dylib 依赖树搬运），只随包带 GM 音色库
+VENDOR_FILES_MAC = [
+    "vendor/soundfonts/FluidR3_GM.sf2",
+]
+
+VENDOR_README_MAC = """tsov 最小可播包（macOS）· vendor 说明
+========================================
+本目录仅包含最小可播所需音源：
+  soundfonts/FluidR3_GM.sf2  GM 音色库（MIT，Frank Wen）
+
+未包含（体积/依赖树/模型许可原因）：
+  FluidSynth（请用 Homebrew 安装：brew install fluid-synth，宿主会从 /opt/homebrew/lib 动态加载）
+  ffmpeg / ffprobe（brew install ffmpeg）
+  GAME 人声转录、RMVPE 哼唱转录、ADTOF/MT3 鼓与多轨转录、audio-separator 分离模型、VST3 插件。
+许可与声明见包根 THIRD_PARTY_NOTICES.md 与 licenses/。
+"""
+
 VENDOR_README = """tsov 最小可播包 · vendor 说明
 ================================
 本目录仅包含最小可播所需音源：
@@ -85,6 +107,23 @@ VENDOR_README = """tsov 最小可播包 · vendor 说明
   需要这些能力请使用源码预览版并参见 docs/setup-engines.md。
 许可与声明见包根 THIRD_PARTY_NOTICES.md 与 licenses/。
 """
+
+
+def default_platform() -> str:
+    """默认打包平台：macOS 上出 macOS 包，其余（Windows/Linux）沿用原 Windows 包。"""
+    return "macos" if sys.platform == "darwin" else "win"
+
+
+def host_bin_rel(platform: str = "win") -> str:
+    return HOST_BIN_MAC if platform == "macos" else HOST_EXE
+
+
+def vendor_files(platform: str = "win") -> list[str]:
+    return VENDOR_FILES_MAC if platform == "macos" else VENDOR_FILES
+
+
+def _venv_site_src(platform: str) -> Path:
+    return REPO / "tsov" / ".venv" / VENV_SITE_REL[platform]
 
 
 def read_version() -> str:
@@ -151,9 +190,10 @@ def copy_tracked_prefix(dst: Path, tracked: set[str], prefix: str) -> int:
     return n
 
 
-def gate_stage(name_root: Path, tracked: set[str]) -> None:
+def gate_stage(name_root: Path, tracked: set[str], platform: str = "win") -> None:
     """门禁：stage 内（除自带件/运行时外）不得出现非公开面（git 跟踪）文件。"""
-    allowed_extra = {"bootstrap.py", "启动tsov.bat", "使用说明.txt", HOST_EXE,
+    launcher = "启动tsov.command" if platform == "macos" else "启动tsov.bat"
+    allowed_extra = {"bootstrap.py", launcher, "使用说明.txt", host_bin_rel(platform),
                      "THIRD_PARTY_NOTICES.md", "vendor/README.txt", SAMPLE_ZIP_NAME}
     skip_heads = {"python-base", "vendor", "ffmpeg"}
     bad: list[str] = []
@@ -181,9 +221,9 @@ def gate_stage(name_root: Path, tracked: set[str]) -> None:
     print("[gate] ✓ 非公开面零残留")
 
 
-def gate_vendor_minimal(name_root: Path) -> None:
+def gate_vendor_minimal(name_root: Path, platform: str = "win") -> None:
     """门禁：vendor/ 只能出现最小白名单文件（禁止 GAME/RMVPE/模型/VST3 等混入）。"""
-    expected = set(VENDOR_FILES) | {"vendor/README.txt"}
+    expected = set(vendor_files(platform)) | {"vendor/README.txt"}
     vendor = name_root / "vendor"
     actual: set[str] = set()
     if vendor.exists():
@@ -240,31 +280,90 @@ def gate_no_private_paths(name_root: Path) -> None:
     print("[gate/private] ✓ 文本扫描无本机路径残留")
 
 
-def sanitize_portable_paths(name_root: Path) -> None:
+def sanitize_portable_paths(name_root: Path, platform: str = "win") -> None:
     """压缩前抹掉 stage 绝对路径（首次启动 bootstrap.fixup 会按当前目录自愈重写）。"""
     venv = name_root / "tsov" / ".venv"
+    sp = venv / VENV_SITE_REL[platform]
     cfg = venv / "pyvenv.cfg"
     if cfg.is_file():
         lines = [ln for ln in cfg.read_text(encoding="utf-8", errors="replace").splitlines()
                  if not ln.strip().lower().startswith("home")]
-        cfg.write_text("home = python-base\n" + "\n".join(lines) + "\n", encoding="utf-8")
-    pth = venv / "Lib" / "site-packages" / "_editable_impl_tsov.pth"
+        home = "python-base" if platform == "win" else "python-base/bin"
+        cfg.write_text(f"home = {home}\n" + "\n".join(lines) + "\n", encoding="utf-8")
+    pth = sp / "_editable_impl_tsov.pth"
     if pth.is_file():
         pth.write_text("# rewritten by bootstrap.py on first launch\n", encoding="utf-8")
-    for du in (venv / "Lib" / "site-packages").glob("tsov-*.dist-info/direct_url.json"):
+    for du in sp.glob("tsov-*.dist-info/direct_url.json"):
         try:
             du.unlink()
         except OSError:
             pass
+    if platform == "macos":
+        # venv 的 python 链接由 bootstrap.fixup 在目标机按当前目录重建；不把 symlink（zip 会存成实体副本）打进包
+        bin_dir = venv / "bin"
+        if bin_dir.is_dir():
+            for link in bin_dir.glob("python*"):
+                if link.is_symlink() or link.is_file():
+                    try:
+                        link.unlink()
+                    except OSError:
+                        pass
     work_dir = name_root / "work"
     if work_dir.is_dir() and not any(work_dir.iterdir()):
         work_dir.rmdir()
     print("      ✓ 便携路径已抹（首次启动由 bootstrap.fixup 重写）")
 
 
-def minimal_runtime_closure() -> list[md.Distribution]:
+def _marker_excludes_platform(marker: str, platform: str) -> bool:
+    """粗略判断依赖的环境标记是否排除了目标平台（stdlib-only；仅处理常见写法）。"""
+    m = marker.replace(" ", "").replace('"', "'")
+    if platform == "win":
+        return ("sys_platform!='win32'" in m or "platform_system!='Windows'" in m
+                or "os_name!='nt'" in m)
+    # macos
+    return any(x in m for x in (
+        "sys_platform=='win32'", "platform_system=='Windows'", "os_name=='nt'",
+        "sys_platform!='darwin'", "platform_system!='Darwin'",
+    ))
+
+
+PYTHON_BASE_PLACEHOLDER = "@TSOV_PYTHON_BASE@"
+
+
+def sanitize_python_base(name_root: Path, platform: str = "win") -> None:
+    """抹掉 python-base 内写死的开发机绝对路径（python-build-standalone 的 _sysconfigdata 会带装机前缀）。
+
+    占位符由 bootstrap.fixup 在首次启动时按当前包根目录还原。
+    """
+    if platform != "macos":
+        return
+    src_base = str(locate_base_python("macos"))
+    if not src_base:
+        return
+    fixed = 0
+    base_dir = name_root / "python-base"
+    if not base_dir.is_dir():
+        return
+    for p in base_dir.rglob("*"):
+        if not p.is_file() or p.suffix.lower() not in (".py", ".cfg", ".txt", ".pth"):
+            continue
+        try:
+            if p.stat().st_size > 5 * 1024 * 1024:
+                continue
+            text = p.read_text(encoding="utf-8", errors="strict")
+        except (OSError, UnicodeDecodeError):
+            continue
+        if src_base in text:
+            p.write_text(text.replace(src_base, PYTHON_BASE_PLACEHOLDER), encoding="utf-8")
+            fixed += 1
+    print(f"      ✓ python-base 装机路径已抹（{fixed} 个文件，启动时还原）")
+
+
+def minimal_runtime_closure(platform: str | None = None) -> list[md.Distribution]:
     """从开发 venv 的 site-packages 解析最小运行时发行包闭包（stdlib-only 解析 requirements）。"""
-    sp = REPO / "tsov" / ".venv" / "Lib" / "site-packages"
+    platform = platform or default_platform()
+    sp = _venv_site_src(platform)
+
     def norm(name: str) -> str:
         return re.sub(r"[-_.]+", "-", name).lower()
 
@@ -286,7 +385,7 @@ def minimal_runtime_closure() -> list[md.Distribution]:
                 continue
             if ";" in req:
                 marker = req.split(";", 1)[1]
-                if "sys_platform != 'win32'" in marker or "platform_system != 'Windows'" in marker:
+                if _marker_excludes_platform(marker, platform):
                     continue
             m = re.match(r"\s*([A-Za-z0-9_.\-]+)", req)
             if m:
@@ -294,16 +393,15 @@ def minimal_runtime_closure() -> list[md.Distribution]:
     return sorted(seen.values(), key=lambda d: norm(d.metadata.get("Name") or ""))
 
 
-def build_minimal_runtime(name_root: Path) -> tuple[int, int]:
-    """把最小运行时装进 <stage>/tsov/.venv：只复制闭包发行包文件 + 标准 venv 启动器。"""
-    src_sp = REPO / "tsov" / ".venv" / "Lib" / "site-packages"
+def build_minimal_runtime(name_root: Path, platform: str | None = None) -> tuple[int, int]:
+    """把最小运行时装进 <stage>/tsov/.venv：只复制闭包发行包文件 + 平台对应的 venv 启动器。"""
+    platform = platform or default_platform()
+    src_sp = _venv_site_src(platform)
     venv_dst = name_root / "tsov" / ".venv"
-    sp_dst = venv_dst / "Lib" / "site-packages"
-    scripts_dst = venv_dst / "Scripts"
+    sp_dst = venv_dst / VENV_SITE_REL[platform]
     sp_dst.mkdir(parents=True, exist_ok=True)
-    scripts_dst.mkdir(parents=True, exist_ok=True)
 
-    dists = minimal_runtime_closure()
+    dists = minimal_runtime_closure(platform)
     n_files = 0
     total = 0
     for d in dists:
@@ -320,16 +418,24 @@ def build_minimal_runtime(name_root: Path) -> tuple[int, int]:
             n_files += 1
             total += src.stat().st_size
 
-    stubs = name_root / "python-base" / "Lib" / "venv" / "scripts" / "nt"
-    for name in ("python.exe", "pythonw.exe"):
-        stub = stubs / name
-        if not stub.is_file():
-            raise SystemExit(f"缺少标准 venv 启动器：{stub}")
-        shutil.copy2(stub, scripts_dst / name)
-
     base = name_root / "python-base"
+    if platform == "win":
+        scripts_dst = venv_dst / "Scripts"
+        scripts_dst.mkdir(parents=True, exist_ok=True)
+        stubs = base / "Lib" / "venv" / "scripts" / "nt"
+        for name in ("python.exe", "pythonw.exe"):
+            stub = stubs / name
+            if not stub.is_file():
+                raise SystemExit(f"缺少标准 venv 启动器：{stub}")
+            shutil.copy2(stub, scripts_dst / name)
+        home = str(base)
+    else:
+        # python-base 的 bin/ 与 lib/ 在包内；venv 的 bin/python 链接由 bootstrap.fixup 在首次启动时创建
+        (venv_dst / "bin").mkdir(parents=True, exist_ok=True)
+        home = str(base / "bin")
+
     (venv_dst / "pyvenv.cfg").write_text(
-        f"home = {base}\n"
+        f"home = {home}\n"
         "implementation = CPython\n"
         "version_info = 3.12\n"
         "include-system-site-packages = false\n"
@@ -337,11 +443,11 @@ def build_minimal_runtime(name_root: Path) -> tuple[int, int]:
         encoding="utf-8",
     )
     (sp_dst / "_editable_impl_tsov.pth").write_text(str(name_root) + "\n", encoding="utf-8")
-    print(f"      ✓ 最小运行时：{len(dists)} 个发行包 / {n_files} 文件 / {total / 1e6:.1f} MB")
+    print(f"      ✓ 最小运行时（{platform}）：{len(dists)} 个发行包 / {n_files} 文件 / {total / 1e6:.1f} MB")
     return len(dists), total
 
 
-def write_notices(name_root: Path, dists: list[md.Distribution]) -> None:
+def write_notices(name_root: Path, dists: list[md.Distribution], platform: str = "win") -> None:
     """生成 THIRD_PARTY_NOTICES.md + licenses/（外部组件声明 + Python 包许可文件）。"""
     licenses_dir = name_root / "licenses"
     src_lic = TEMPLATE / "licenses"
@@ -349,6 +455,7 @@ def write_notices(name_root: Path, dists: list[md.Distribution]) -> None:
     for f in sorted(src_lic.glob("*")):
         if f.is_file():
             shutil.copy2(f, licenses_dir / f.name)
+    src_sp = _venv_site_src(platform)
 
     def norm(name: str) -> str:
         return re.sub(r"[-_.]+", "-", name).lower()
@@ -375,7 +482,7 @@ def write_notices(name_root: Path, dists: list[md.Distribution]) -> None:
             low = rel.name.lower()
             if not (low.startswith(("license", "copying", "notice", "authors")) or "licenses" in {p.lower() for p in rel.parts}):
                 continue
-            src = REPO / "tsov" / ".venv" / "Lib" / "site-packages" / rel
+            src = src_sp / rel
             if not src.is_file():
                 continue
             dst = folder / rel.name
@@ -383,19 +490,34 @@ def write_notices(name_root: Path, dists: list[md.Distribution]) -> None:
             shutil.copy2(src, dst)
             copied += 1
 
+    if platform == "macos":
+        external = [
+            "- FluidSynth：LGPL-2.1+（经 Homebrew 安装、由宿主动态加载，不随包分发；`licenses/LGPL-2.1.txt`）",
+            "- FluidR3_GM.sf2：MIT，Copyright (c) 2000-2002, 2008 Frank Wen（`licenses/FluidR3_GM_MIT.txt`）",
+            "- FFmpeg / FFprobe：GPLv3（经 Homebrew 安装、运行时从 PATH 调用，不随包分发）",
+            "- Python 3.12（python-build-standalone）：PSF License（见 `licenses/EXTERNAL_COMPONENTS.md`）",
+            "- tsov 本体：AGPL-3.0（`LICENSE`）；tsov-host 为原生宿主，内含 JUCE（见 `licenses/EXTERNAL_COMPONENTS.md`）",
+        ]
+        title = "# Third-Party Notices — tsov 最小可播包（macOS）"
+    else:
+        external = [
+            "- FluidSynth / sndfile：LGPL-2.1+（`licenses/LGPL-2.1.txt`）",
+            "- SDL3：zlib License（`licenses/EXTERNAL_COMPONENTS.md`）",
+            "- FluidR3_GM.sf2：MIT，Copyright (c) 2000-2002, 2008 Frank Wen（`licenses/FluidR3_GM_MIT.txt`）",
+            "- FFmpeg / FFprobe：GPLv3（`ffmpeg/LICENSE`、`ffmpeg/README.txt`；Gyan.dev full_build 8.1.2）",
+            "- Python 3.12：PSF License（`python-base/LICENSE.txt`）",
+            "- tsov 本体：AGPL-3.0（`LICENSE`）；tsov-host.exe 内含 JUCE（见 `licenses/EXTERNAL_COMPONENTS.md`）",
+        ]
+        title = "# Third-Party Notices — tsov 最小可播包"
+
     lines = [
-        "# Third-Party Notices — tsov 最小可播包",
+        title,
         "",
         "本文件汇总随包分发的第三方组件与许可；完整许可文本见 `licenses/`。",
         "",
         "## 外部组件 / 运行时",
         "",
-        "- FluidSynth / sndfile：LGPL-2.1+（`licenses/LGPL-2.1.txt`）",
-        "- SDL3：zlib License（`licenses/EXTERNAL_COMPONENTS.md`）",
-        "- FluidR3_GM.sf2：MIT，Copyright (c) 2000-2002, 2008 Frank Wen（`licenses/FluidR3_GM_MIT.txt`）",
-        "- FFmpeg / FFprobe：GPLv3（`ffmpeg/LICENSE`、`ffmpeg/README.txt`；Gyan.dev full_build 8.1.2）",
-        "- Python 3.12：PSF License（`python-base/LICENSE.txt`）",
-        "- tsov 本体：AGPL-3.0（`LICENSE`）；tsov-host.exe 内含 JUCE（见 `licenses/EXTERNAL_COMPONENTS.md`）",
+        *external,
         "",
         "详细外部组件声明见 `licenses/EXTERNAL_COMPONENTS.md`。",
         "",
@@ -413,24 +535,31 @@ def write_notices(name_root: Path, dists: list[md.Distribution]) -> None:
     print(f"      ✓ 许可声明：THIRD_PARTY_NOTICES.md + licenses/（python 许可文件 {copied} 份）")
 
 
-def copy_vendor_minimal(name_root: Path) -> None:
-    for rel in VENDOR_FILES:
+def copy_vendor_minimal(name_root: Path, platform: str = "win") -> None:
+    files = vendor_files(platform)
+    for rel in files:
         src = REPO / rel
         if not src.is_file():
             raise SystemExit(f"缺少最小音源文件：{rel}")
         dst = name_root / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src, dst)
-    (name_root / "vendor" / "README.txt").write_text(VENDOR_README, encoding="utf-8")
-    print(f"      ✓ vendor 最小白名单 {len(VENDOR_FILES)} 件 + README")
+    readme = VENDOR_README_MAC if platform == "macos" else VENDOR_README
+    (name_root / "vendor" / "README.txt").write_text(readme, encoding="utf-8")
+    print(f"      ✓ vendor 最小白名单 {len(files)} 件 + README")
 
 
-def locate_base_python() -> Path:
-    """从 tsov/.venv/pyvenv.cfg 的 home 读基座 python 目录（真目录）。"""
+def locate_base_python(platform: str = "win") -> Path:
+    """从 tsov/.venv/pyvenv.cfg 的 home 读基座 python 目录（真目录）。
+
+    Windows 的 home 指向 python-base 根；macOS（POSIX）指向 python-base/bin —— 统一返回根目录。
+    """
     cfg = REPO / "tsov" / ".venv" / "pyvenv.cfg"
     for line in cfg.read_text(encoding="utf-8").splitlines():
         if line.strip().lower().startswith("home"):
             p = Path(line.split("=", 1)[1].strip())
+            if platform == "macos" and p.name == "bin":
+                p = p.parent
             if p.is_dir():
                 return p.resolve()
     raise SystemExit(f"找不到基座 Python（读 {cfg} 的 home 行失败）")
@@ -456,14 +585,54 @@ def locate_ffmpeg() -> tuple[Path, Path]:
     return ff, probe
 
 
-def run_check(name_root: Path) -> None:
+def run_check(name_root: Path, platform: str = "win") -> None:
     """用包内 python-base 跑 bootstrap.py check（不过则中止）。"""
-    base_py = name_root / "python-base" / "python.exe"
+    if platform == "macos":
+        base_py = name_root / "python-base" / "bin" / "python3"
+    else:
+        base_py = name_root / "python-base" / "python.exe"
     boot = name_root / "bootstrap.py"
     r = subprocess.run([str(base_py), str(boot), "check"], text=True, encoding="utf-8",
                        errors="replace", cwd=str(name_root))
     if r.returncode != 0:
         raise SystemExit("包内自检未通过 —— 中止打包（先修问题再重跑）")
+
+
+def gate_command(name_root: Path) -> None:
+    """macOS 启动器门禁：存在、可执行、全 LF、且调用包内 python-base 与 bootstrap.py。"""
+    path = name_root / "启动tsov.command"
+    if not path.is_file():
+        raise SystemExit("[gate/command] 缺少 启动tsov.command —— 中止打包")
+    data = path.read_bytes()
+    if b"\r" in data:
+        raise SystemExit("[gate/command] 启动器含 CR 行尾（macOS bash 会出错）—— 中止打包")
+    if not data.startswith(b"#!") or b"bootstrap.py" not in data or b"python-base/bin/python3" not in data:
+        raise SystemExit("[gate/command] 启动器内容异常（缺少 #! 或 python-base/bootstrap 调用）—— 中止打包")
+    if not os.access(path, os.X_OK):
+        raise SystemExit("[gate/command] 启动器缺少可执行权限（chmod +x）—— 中止打包")
+    n_lf = data.count(b"\n")
+    print(f"      ✓ 启动器 LF×{n_lf} 可执行")
+
+
+def verify_zip_command(out: Path, folder: str) -> None:
+    """zip 级预验（macOS）：包内启动器存在、带 UTF-8 标志且保留可执行位。"""
+    with zipfile.ZipFile(out) as zf:
+        entry = None
+        for i in zf.infolist():
+            if i.filename == f"{folder}/启动tsov.command":
+                entry = i
+                break
+        if entry is None:
+            raise SystemExit(f"zip 预验：包内找不到 {folder}/启动tsov.command —— 中止交付")
+        if not (entry.flag_bits & 0x800):
+            raise SystemExit("zip 预验：中文文件名缺少 UTF-8 标志 —— 中止交付")
+        mode = (entry.external_attr >> 16) & 0o777
+        if not (mode & 0o111):
+            raise SystemExit("zip 预验：启动器未保留可执行权限（双击无法运行）—— 中止交付")
+        data = zf.read(entry)
+    if b"\r" in data or not data.startswith(b"#!"):
+        raise SystemExit("zip 预验：包内启动器内容异常 —— 中止交付")
+    print(f"      ✓ zip 预验：启动器可执行 mode={oct(mode)} 在包")
 
 
 def gate_bat(name_root: Path) -> None:
@@ -615,15 +784,114 @@ def make_zip(stage: Path, folder: str, out: Path) -> None:
                 zf.write(p, p.relative_to(stage).as_posix())
 
 
+def main_macos(version: str, args: argparse.Namespace) -> int:
+    """macOS 最小可播包：python-base（python-build-standalone）+ 最小 venv + 音色库 + 原生宿主。"""
+    if sys.platform != "darwin":
+        raise SystemExit("macOS 包必须在 macOS 上构建（python-base 与原生宿主均为 macOS 二进制）")
+    arch = platform_mod.machine() or "arm64"
+    folder = f"tsov-v{version}-macos-{arch}"
+    stage = Path(args.stage).resolve()
+    name_root = stage / folder
+    out = Path(args.out).resolve() if args.out else DEFAULT_OUT_DIR / f"{folder}.zip"
+
+    print(f"[1/7] 版本 {version} · 平台 macOS/{arch} · 产物 {folder}")
+    if name_root.exists():
+        if not args.keep_stage:
+            print(f"[2/7] 清理旧 stage：{name_root}")
+            shutil.rmtree(name_root)
+        else:
+            raise SystemExit(f"stage 已存在（--keep-stage）：{name_root}")
+    else:
+        print("[2/7] stage 全新")
+    stage.mkdir(parents=True, exist_ok=True)
+
+    print("[3/7] 复制公开源码 / 文档 / 启动模板 …")
+    host_rel = host_bin_rel("macos")
+    if not (REPO / host_rel).is_file():
+        raise SystemExit(f"缺少 {host_rel}，请先运行 scripts/setup_macos.sh（或手动构建原生宿主）")
+    (name_root / host_rel).parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(REPO / host_rel, name_root / host_rel)
+    tracked = git_tracked_files()
+    for d in ROOT_DIRS:
+        if d == "docs":
+            n = copy_docs_public(name_root, tracked)
+            print(f"      ✓ docs（公开面 {n} 件）")
+        elif d == "vendor":
+            copy_vendor_minimal(name_root, "macos")
+        else:
+            n = copy_tracked_prefix(name_root, tracked, d)
+            print(f"      ✓ {d}（公开面 {n} 件）")
+    for f in ROOT_FILES:
+        src = REPO / f
+        if src.is_file():
+            shutil.copy2(src, name_root / f)
+    shutil.copy2(TEMPLATE / "bootstrap.py", name_root / "bootstrap.py")
+    launcher = name_root / "启动tsov.command"
+    shutil.copy2(TEMPLATE / "start-tsov-macos.command", launcher)
+    os.chmod(launcher, 0o755)
+    (name_root / "使用说明.txt").write_text(
+        (TEMPLATE / "readme-macos.txt").read_text(encoding="utf-8").replace("{VERSION}", version),
+        encoding="utf-8")
+    sample_zip = REPO / SAMPLE_ZIP_REL
+    if not sample_zip.is_file():
+        raise SystemExit(f"缺少公开示例工程压缩包：{SAMPLE_ZIP_REL}")
+    shutil.copy2(sample_zip, name_root / SAMPLE_ZIP_NAME)
+    print(f"      ✓ 启动器 / 使用说明 / bootstrap / 示例工程（{SAMPLE_ZIP_NAME}）")
+
+    print("[4/7] 自带运行时：python-base + 最小 venv（ffmpeg/FluidSynth 走系统 Homebrew）…")
+    base_src = locate_base_python("macos")
+    copy_tree(base_src, name_root / "python-base")
+    base_lic = base_src / "LICENSE"
+    if base_lic.is_file():
+        shutil.copy2(base_lic, name_root / "python-base" / "LICENSE.txt")
+    print(f"      ✓ python-base ← {base_src}")
+    n_dists, rt_bytes = build_minimal_runtime(name_root, "macos")
+    write_notices(name_root, minimal_runtime_closure("macos"), "macos")
+
+    print("[5/7] 搬家修复 + 门禁 + 包内自检 …")
+    sys.path.insert(0, str(name_root))
+    import bootstrap  # noqa: E402 —— 用包内模板做同款修复（bootstrap.ROOT 已由 __file__ 决定）
+    bootstrap.fixup()
+    gate_stage(name_root, tracked, "macos")
+    gate_vendor_minimal(name_root, "macos")
+    gate_command(name_root)
+    run_check(name_root, "macos")
+    cleanup = cleanup_stage_runtime_artifacts(name_root)
+    print(f"      ✓ 自检残物清理（启动日志 {cleanup['logs']} 件，源码缓存 {cleanup['caches']} 件）")
+    gate_stage(name_root, tracked, "macos")
+    sanitize_portable_paths(name_root, "macos")
+    sanitize_python_base(name_root, "macos")
+    gate_no_private_paths(name_root)
+    print("[5/7] 自检通过 ✓")
+
+    if args.skip_zip:
+        print(f"[6/7] --skip-zip：完成。stage = {name_root}")
+        print(f"[7/7] 跳过压缩（zip 目标 = {out}）")
+        return 0
+    print("[6/7] 压缩 zip（约 0.3–1 GB，耐心等）…")
+    t0 = datetime.now()
+    make_zip(stage, folder, out)
+    verify_zip_command(out, folder)
+    dt = (datetime.now() - t0).total_seconds()
+    print(f"[6/7] 完成 ✓ {out}（{out.stat().st_size:,}B，{dt:.0f}s）")
+    print(f"[7/7] 完成。zip 内含顶层目录 {folder}/；解压后双击「启动tsov.command」即可")
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="打包 tsov 一键开箱包（最小可播包）")
     ap.add_argument("--out", default=None, help="zip 产物路径（默认：work/verify/v03-bundle/）")
     ap.add_argument("--stage", default=str(DEFAULT_STAGE), help="stage 目录")
+    ap.add_argument("--platform", choices=("auto", "win", "macos"), default="auto",
+                    help="目标平台（默认 auto：macOS 上出 macOS 包，其余出 Windows 包）")
     ap.add_argument("--skip-zip", action="store_true", help="只出 stage，不压 zip")
     ap.add_argument("--keep-stage", action="store_true", help="保留旧 stage（默认重建）")
     args = ap.parse_args()
 
+    platform = default_platform() if args.platform == "auto" else args.platform
     version = read_version()
+    if platform == "macos":
+        return main_macos(version, args)
     folder = f"tsov-v{version}-win64"
     stage = Path(args.stage).resolve()
     name_root = stage / folder
