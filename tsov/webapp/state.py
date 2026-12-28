@@ -275,7 +275,7 @@ def _resolve_import_source(output_dir: Path, source: str) -> Path:
     """把导入 source 解析为 output/ 内的 json 文件（防路径穿越；目录 → 其 score.json）。"""
     raw = (source or "").strip().strip('"').strip("'")
     if not raw:
-        raise HTTPException(400, "source 为空")
+        raise HTTPException(400, "来源为空")
     p = Path(raw)
     if not p.is_absolute():
         p = output_dir / p

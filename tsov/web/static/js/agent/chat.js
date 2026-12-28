@@ -53,7 +53,7 @@ async function runAiChip(name, btn) {
         const list = (rp && rp.packs) || [];
         pk = (list[0] && list[0].pack) || '';
       }
-      if (!pk) { setError(t('没有可用风格包（presets/arrangements 为空）')); return; }
+      if (!pk) { setError(t('没有可用风格包（预设目录为空）')); return; }
       const r = await api.arrangeGenerate(store.project, { pack: pk, strength: 'standard', context: '' });
       const st2 = (((r || {}).batch) || {}).stats || {};
       toast(t('＋ 配器初稿（包 ') + pk + t(' · 标准档）：') + (st2.tracks || 0) + t(' 轨 / ') + (st2.notes || 0) + t(' 音 → 步骤流「待处置」'));
@@ -216,12 +216,12 @@ function updateGroupStats(g) {
   for (const k of keys) g.statsNode.appendChild(text('ac-stat', statText(k, g.stats[k])));
 }
 
-/** 底部动作行（[查看 diff][撤销本轮]）——始终垫底 */
+/** 底部动作行（[查看差异对比][撤销本轮]）——始终垫底 */
 function ensureRoundActions(g) {
   if (!g.actionsNode) {
     g.actionsNode = el('ac-round-actions');
     const diff = document.createElement('button');
-    diff.className = 'ac-btn'; diff.textContent = t('查看 diff');
+    diff.className = 'ac-btn'; diff.textContent = t('查看差异对比');
     diff.title = t('跳转并标记本轮改动范围');
     diff.addEventListener('click', () => viewRoundDiff(g));
     const undo = document.createElement('button');
@@ -249,7 +249,7 @@ async function doRoundUndo(g, btn) {
   }
 }
 
-/** 查看 diff：标记 + 跳转该轮改动范围（三色叠层=最新轮由 diff_applied 自动叠加） */
+/** 查看差异对比：标记 + 跳转该轮改动范围（三色叠层=最新轮由 diff_applied 自动叠加） */
 function viewRoundDiff(g) {
   const tracks = Array.from(g.seenTracks);
   if (!tracks.length) { toast(t('本轮无谱面改动')); return; }
@@ -589,10 +589,10 @@ async function send(message) {
   autoGrowInput();
   setAgentBusy(true);
   startBusyTicker();
-  sysMsg(t('已发送（') + (anns.length ? t('含 ') + anns.length + t(' 条人工标注：确定性先行、不走 LLM；') : '')
+  sysMsg(t('已发送（') + (anns.length ? t('含 ') + anns.length + t(' 条人工标注：确定性先行、不走大模型；') : '')
     + (refs.length ? t('含 ') + refs.length + t(' 条对象引用；') : '')
     + (ua.length ? t('含 ') + ua.length + t(' 条手动操作摘要；') : '')
-    + t('SSE 事件流；目标版本 ') + baseRev + '）…');
+    + t('实时事件流；目标版本 ') + baseRev + '）…');
   try {
     const res = await api.chat(store.project, message, baseRev, anns.length ? anns : null, sel, ua.length ? ua : null, refs.length ? refs : null, store.playhead);
     sysMsg('session：' + res.session_id);
@@ -660,7 +660,7 @@ function wireEvents() {
   });
 
   bus.on('agent_turn', (d) => {
-    const tag = t('agent·第 ') + d.turn + t(' 轮') + ((d.tool_calls || []).length ? t(' · 调用 ') + d.tool_calls.length + t(' 个工具') : '');
+    const tag = t('智能体·第 ') + d.turn + t(' 轮') + ((d.tool_calls || []).length ? t(' · 调用 ') + d.tool_calls.length + t(' 个工具') : '');
     if (streamCard) {
       // 批B P8：定稿=转正——流式卡升格为本轮正式消息（思考链折叠保留；不再「移除+重挂」，P18 不回归）
       const sc = streamCard;
@@ -751,8 +751,8 @@ function wireEvents() {
     stopBusyTicker();
     if (streamCard) finalizeStreamCard();   // 批A P18：防御——残留流式卡一并清理
     for (const k of Object.keys(pendingTools)) delete pendingTools[k];
-    const tag = t('agent 完成 · ') + d.turns + t(' 轮 · ') + d.tool_calls_made + t(' 次工具调用') +
-      (d.adopted ? t(' · 编辑已采用（见 diff 叠层）') : t(' · 无谱面改动')) +
+    const tag = t('智能体完成 · ') + d.turns + t(' 轮 · ') + d.tool_calls_made + t(' 次工具调用') +
+      (d.adopted ? t(' · 编辑已采用（见差异对比叠层）') : t(' · 无谱面改动')) +
       (d.stopped ? t(' · 已停止') : '');
     const arr = logs[currentProject] || [];
     const last = arr.length ? arr[arr.length - 1] : null;
@@ -776,13 +776,13 @@ function wireEvents() {
     stopBusyTicker();
     if (streamCard) finalizeStreamCard();   // 批A P18：出错时残留流式卡一并清理
     for (const k of Object.keys(pendingTools)) delete pendingTools[k];
-    appendCard(text('msg error', t('agent 出错：') + (d.error || '')), { kind: 'error', text: t('agent 出错：') + (d.error || ''), ts: Date.now() });
+    appendCard(text('msg error', t('智能体出错：') + (d.error || '')), { kind: 'error', text: t('智能体出错：') + (d.error || ''), ts: Date.now() });
   });
 }
 
 /* ---------------- 历史 / 会话控制 ---------------- */
 
-/* M-V7 D3：回滚下拉两段式（+全部 git 版本折叠段）——#最近窗口（快照） / ★收藏（git） / git log。
+/* M-V7 D3：回滚下拉两段式（+全部版本库版本折叠段）——#最近窗口（快照） / ★收藏（版本标记） / git log。
    代际守卫：并发刷新（短时间内多次 state 事件）时丢弃过期帧，防组重复渲染。 */
 let rollbackGen = 0;
 async function refreshRollbackOptions() {
@@ -815,14 +815,14 @@ async function refreshRollbackOptions() {
     }
   } catch (e) { /* 窗口不可读不阻塞其余段 */ }
 
-  // 段二：收藏（git）——强留存，来源标注
+  // 段二：收藏（版本标记）——强留存，来源标注
   try {
     const r = await api.favorites(store.project);
     if (gen !== rollbackGen) return;   // 过期帧
     const favs = r.favorites || [];
     if (favs.length) {
       const g = document.createElement('optgroup');
-      g.label = t('收藏（git）');
+      g.label = t('收藏（版本标记）');
       for (const f of favs) {
         const opt = document.createElement('option');
         opt.value = 'rev:' + f.tag;
@@ -833,10 +833,10 @@ async function refreshRollbackOptions() {
     }
   } catch (e) { /* 忽略 */ }
 
-  // 段三：全部 git 版本（log）——缺省折叠在最后
+  // 段三：全部版本库版本（log）——缺省折叠在最后
   if ((store.gitLog || []).length) {
     const g = document.createElement('optgroup');
-    g.label = t('全部 git 版本');
+    g.label = t('全部版本库版本');
     store.gitLog.forEach((line) => {
       const opt = document.createElement('option');
       opt.value = 'rev:' + line.split(' ')[0];
@@ -861,7 +861,7 @@ async function doNewSession() {
 async function doStop() {
   try {
     const r = await api.chatStop();
-    if (r.stopping) toast(t('已请求停止 agent 会话…'));
+    if (r.stopping) toast(t('已请求停止智能体会话…'));
     else toast(t('当前没有运行中的会话'));
   } catch (e) { setError(e.message); }
 }
@@ -899,7 +899,7 @@ async function confirmImport() {
     importRow.hidden = true;
     logs[store.project] = [];
     renderAll();
-    sysMsg(t('已导入会话 ') + r.session_id + t('（消息回放 + 续接同一 JSONL）'));
+    sysMsg(t('已导入会话 ') + r.session_id + t('（消息回放 + 续接同一会话记录）'));
     for (const m of r.messages || []) {
       if (m.role === 'user') logs[store.project].push({ kind: 'user', text: m.content || '', ts: Date.now() });
       else if (m.role === 'assistant') logs[store.project].push({ kind: 'assistant', text: m.content || '', tag: t('（历史）'), ts: Date.now() });
@@ -967,7 +967,7 @@ async function deleteSelected() {
   importDeleteBtn.textContent = t('删除');
   try {
     await api.deleteSession(s.name);
-    toast(t('已移入 .trash：') + (s.title || s.id || s.name));
+    toast(t('已移入回收站：') + (s.title || s.id || s.name));
     await openImportRow();
     await refreshChatBar();
   } catch (e) { setError(e.message); }

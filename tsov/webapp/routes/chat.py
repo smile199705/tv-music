@@ -31,7 +31,7 @@ def register(app: FastAPI) -> None:
             raise HTTPException(400, "消息为空")
         state.get_project(body.project)  # 工程存在性前置校验（404）
         if not state.agent_lock.acquire(blocking=False):
-            raise HTTPException(409, "已有 agent 会话在跑（一次只跑一个）")
+            raise HTTPException(409, "已有智能体会话在运行（一次只能运行一个）")
         conv = state.chat_sessions.get(body.project)
         if conv:
             session_id = conv["session_id"]

@@ -125,7 +125,7 @@ def test_preview_theme_tokens_and_labels():
         assert f"{token}: {dark_value}" in dark
     assert "rollBg: '#ECE9E0'" in js
     assert "rollBg: '#0A0B0D'" in js
-    assert "LIGHT · LIME" in html and "DARK · KLEIN" in html
+    assert "浅色 · 青柠" in html and "深色 · 克莱因" in html
     assert ".rec-btn.recording { background: var(--err);" in css
 
 

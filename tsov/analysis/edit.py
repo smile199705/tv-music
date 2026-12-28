@@ -373,7 +373,7 @@ def _call_edit_llm(notes: list[Note], feedback: str, suspicious: list[dict] | No
     """
     api_key = resolve_api_key(**params)
     if not api_key:
-        return [], None, "缺少 LLM key（LLM 编辑跳过；可在 WebUI ⚙ 设置 → 对话 / LLM 填写）"
+        return [], None, "缺少大模型密钥（已跳过大模型编辑；可在网页右上角 ⚙ 设置 → 对话 / 大模型 里填写）"
     payload = {
         "model": resolve_model(**params),
         "messages": [

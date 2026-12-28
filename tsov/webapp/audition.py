@@ -38,7 +38,7 @@ def _windows(ranges, duration, pad):
         else:
             windows.append([left, right])
     if len(windows) > 16 or sum(b - a for a, b in windows) > 90:
-        raise ValueError("改动范围较长，请分段指定 ranges，明确需要全曲时用 full=true")
+        raise ValueError("改动范围较长，请分段指定范围；确实需要全曲时请选择「整曲」")
     return windows
 
 

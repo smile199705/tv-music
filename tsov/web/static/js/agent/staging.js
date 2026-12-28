@@ -1,11 +1,11 @@
-/* staging.js —— 「AI」页签：审查中心 + AI 调参 + AI 配器（M-V8 E4 段1/段2/段3 · Q10.5/Q2–Q6/Q14）
+/* staging.js —— 「AI」页签：审查中心 + 智能调参 + 智能配器（M-V8 E4 段1/段2/段3 · Q10.5/Q2–Q6/Q14）
    - 工程上下文：agents.md 双层（工程 agents.md + 全局 agents-user.md）——「刷新」= 后端确定性重生成
-   - AI 调参：analyze（事实包）→ suggest（双通道建议卡：标题/理由/前后值/证据）
+   - 智能调参：analyze（事实包）→ suggest（双通道建议卡：标题/理由/前后值/证据）
      → 勾选应用（命令层事务 EditBatch）+ 自动对拍「应用小结」；卡试听 = 预览渲染（工程零改动）；
      意见框 = 带意见重生成；撤销 = 整批一次；丢弃 = 仅记处置（工程零触碰）
-   - AI 配器（段3·渲染在 arrange.js）：风格包/密度 → 生成初稿（LLM 只选 ID）→ 试听候选混音
+   - 智能配器（段3·渲染在 arrange.js）：风格包/密度 → 生成初稿（LLM 只选 ID）→ 试听候选混音
      → 进工程（命令层，幂等）或丢弃
-   - 暂存区：AI/链产物默认先进暂存，人批才落地——列表 / 试听 / 采纳 / 丢弃
+   - 暂存区：智能/链产物默认先进暂存，人批才落地——列表 / 试听 / 采纳 / 丢弃
    - 状态真值在后端（tsov/staging.py + tsov/tune/store.py + tsov/arrange/store.py）；
      前端镜像 store.staging / store.tune / store.arrange
    - REST：staging / agents + tune + arrange（各自全套）+ undo
@@ -197,7 +197,7 @@ async function doSyncAgents(btn) {
   try {
     const r = await api.agentsSync(store.project);
     setStagingState({ agents: await api.agentsGet(store.project) });
-    bus.dispatch('toast', t('工程上下文已刷新（agents.md ') + (r.project && r.project.created ? t('新建') : t('更新')) + '）');
+    bus.dispatch('toast', t('工程上下文已刷新（智能体说明 ') + (r.project && r.project.created ? t('新建') : t('更新')) + '）');
     bus.dispatch('agents_synced');   // D 件：对话顶部折叠条重渲染
   } catch (e) {
     setError(String((e && e.message) || e));
@@ -375,8 +375,8 @@ export function renderAgentsBlock() {
   wrap.appendChild(el('span', 'stg-ctx-item',
     'agents.md：' + (a && a.project_md ? t('✓ 已生成') : t('— 未生成'))));
   wrap.appendChild(el('span', 'stg-ctx-item',
-    t('agents-user.md（全局）：') + (a && a.user_md ? t('✓ 已建档') : t('— 未建档'))));
-  const btn = el('button', 'stg-btn stg-sync', a && a.project_md ? t('↻ 刷新状态摘要') : t('＋ 生成 agents.md'));
+    t('全局智能体偏好：') + (a && a.user_md ? t('✓ 已建档') : t('— 未建档'))));
+  const btn = el('button', 'stg-btn stg-sync', a && a.project_md ? t('↻ 刷新状态摘要') : t('＋ 生成智能体说明'));
   btn.addEventListener('click', () => doSyncAgents(btn));
   wrap.appendChild(btn);
   const kind = el('select', 'stg-btn');
@@ -479,7 +479,7 @@ function renderTuneFacts() {
   const anchor = (lv.anchor != null && tracks[lv.anchor]) ? tracks[lv.anchor].name : '—';
   const bits = [
     t(`{p0} 轨`, { p0: (tracks.length) }),
-    st.duration_sec != null ? t(`时长 {p0}s`, { p0: (Number(st.duration_sec).toFixed(1)) }) : null,
+    st.duration_sec != null ? t(`时长 {p0} 秒`, { p0: (Number(st.duration_sec).toFixed(1)) }) : null,
     t(`锚点「{p0}」`, { p0: (anchor) }),
     t(`混音峰值 {p0}`, { p0: (fmtDb(lv.mix_peak_dbfs)) }),
     lv.clipping ? t('⚠ 削波') : null,
@@ -499,7 +499,7 @@ function beforeAfterText(s) {
   const v = s.values || {};
   if (s.kind === 'level') {
     return t(`音量 {p0} → {p1}`, { p0: (fmtNum(v.before_volume)), p1: (fmtNum(v.after_volume)) })
-      + t(`（{p0} dB{p1}）`, { p0: (fmtSigned(v.delta_db)), p1: (v.capped ? t(' · 本步封顶') : '') });
+      + t(`（{p0} 分贝{p1}）`, { p0: (fmtSigned(v.delta_db)), p1: (v.capped ? t(' · 本步封顶') : '') });
   }
   if (s.kind === 'pan') return t(`声像 {p0} → {p1}`, { p0: (fmtNum(v.before_pan)), p1: (fmtNum(v.pan)) });
   const e = s.effect || {};
@@ -584,7 +584,7 @@ function renderTuneBlock() {
   const wrap = el('div', 'tune-wrap');
 
   const head = el('div', 'stg-head');
-  head.appendChild(el('span', 'stg-title-main', t('AI 调参')));
+  head.appendChild(el('span', 'stg-title-main', t('智能调参')));
   const sel = document.createElement('select');
   sel.className = 'tune-pack';
   sel.dataset.role = 'tune-pack';
@@ -703,7 +703,7 @@ export function itemCard(it) {
     bits.push(t(`配器批次 {p0}`, { p0: (fmtTs(m.batch_ts)) }));
     bits.push(t(`{p0} 轨 / {p1} 音`, { p0: (m.tracks || 0), p1: (m.notes || 0) }));
     if (m.pack) bits.push(t('包 ') + m.pack);
-    if (m.source) bits.push(t('来源 ') + ({ default: t('默认策略'), mixed: t('LLM+默认'), llm: t('LLM 决策') }[m.source] || m.source));
+    if (m.source) bits.push(t('来源 ') + ({ default: t('默认策略'), mixed: t('大模型+默认'), llm: t('大模型决策') }[m.source] || m.source));
     if (!it.ready) bits.push(t('空稿（该包在该谱无落点）'));
   } else {
     bits.push(t('链运行 ') + fmtTs(it.meta && it.meta.run_ts));
@@ -777,8 +777,8 @@ export function renderStaging() {
   const wrap = el('div', 'stg-wrap');
 
   const head = el('div', 'stg-head');
-  head.appendChild(el('span', 'stg-title-main', t('AI 工作台')));
-  head.appendChild(el('span', 'stg-sub', t('AI/链产物默认先进暂存，人批才落地')));
+  head.appendChild(el('span', 'stg-title-main', t('智能工作台')));
+  head.appendChild(el('span', 'stg-sub', t('智能/链产物默认先进暂存，人批才落地')));
   const rf = el('button', 'stg-btn stg-refresh', t('↻ 刷新'));
   rf.addEventListener('click', () => { refreshStaging(); refreshAgents(); refreshTune(); refreshArrange(); });
   head.appendChild(rf);
@@ -799,7 +799,7 @@ export function renderStaging() {
   else if (!store.staging.loaded) list.appendChild(el('div', 'stg-empty', t('加载中…')));
   else if (!store.staging.items.length) {
     list.appendChild(el('div', 'stg-empty',
-      t('暂无暂存条目——在「链」页签跑一次哼唱快车道，或用上方「AI 调参」生成一版建议，产物会先进这里等你处置')));
+      t('暂无暂存条目——在「链」页签跑一次哼唱快车道，或用上方「智能调参」生成一版建议，产物会先进这里等你处置')));
   } else for (const it of store.staging.items) list.appendChild(itemCard(it));
   wrap.appendChild(list);
 

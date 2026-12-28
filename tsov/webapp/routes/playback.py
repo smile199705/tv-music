@@ -88,7 +88,7 @@ def _persist_editor_state(
     normalized = str(target or "instrument").strip().lower()
     path_text = str(state_path or "").strip()
     if not path_text:
-        raise HTTPException(400, "state_path 不能为空")
+        raise HTTPException(400, "状态文件路径不能为空")
     state_file = Path(path_text).expanduser()
     if not state_file.is_absolute():
         state_file = Path(proj.root) / state_file
@@ -316,7 +316,7 @@ def register(app: FastAPI) -> None:
     @app.post("/api/live/block-size")
     def live_block_size(body: LiveBlockSizeIn) -> dict:
         if body.block_size not in (132, 256, 512):
-            raise HTTPException(400, "block_size 必须为 132、256 或 512")
+            raise HTTPException(400, "缓冲块长必须为 132、256 或 512")
         try:
             return st().live.set_block_size(body.block_size)
         except ValueError as exc:
@@ -356,7 +356,7 @@ def register(app: FastAPI) -> None:
         loop = None
         if body and body.loop is not None:
             if len(body.loop) != 2:
-                raise HTTPException(400, "loop 需 [a, b] 两元素")
+                raise HTTPException(400, "循环区间需包含起点和终点两个数")
             a, b = float(body.loop[0]), float(body.loop[1])
             if a < 0 or b <= a:
                 raise HTTPException(400, f"loop 区间非法：{a}/{b}")

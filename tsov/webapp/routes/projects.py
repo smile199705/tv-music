@@ -88,7 +88,7 @@ def register(app: FastAPI) -> None:
                 form = await request.form()
                 up = form.get("file")
                 if up is None or not getattr(up, "filename", ""):
-                    raise HTTPException(400, "multipart 缺 file 字段")
+                    raise HTTPException(400, "上传内容缺少文件字段")
                 up_name = str(form.get("name") or "").strip() or None
                 suffix = Path(str(up.filename)).suffix or ".mid"
                 incoming = proj.root / "midi" / ".incoming"
@@ -100,7 +100,7 @@ def register(app: FastAPI) -> None:
                 body = await request.json()
                 src = str((body or {}).get("path") or "").strip().strip('"').strip("'")
                 if not src:
-                    raise HTTPException(400, "缺 path（本机 MIDI 绝对路径）")
+                    raise HTTPException(400, "缺少路径（本机乐谱文件的完整路径）")
                 info = proj.import_midi(src, name=(body or {}).get("name"))
         except ValueError as e:
             raise HTTPException(400, str(e)) from e

@@ -45,7 +45,7 @@ def chat(messages: list[dict], tools: list[dict] | None = None, **params) -> dic
     """
     api_key = resolve_api_key(**params)
     if not api_key:
-        raise RuntimeError("缺少 LLM key（TSOV_LLM_API_KEY / DEEPSEEK_API_KEY / OPENCODE_GO_API_KEY，agent LLM 跳过）")
+        raise RuntimeError("缺少大模型密钥（环境变量里未找到，已跳过智能体大模型调用）")
     endpoint = resolve_endpoint(**params)
     model = resolve_model(**params)
     timeout = float(params.get("timeout", LLM_TIMEOUT_SEC))

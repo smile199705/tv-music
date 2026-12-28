@@ -32,7 +32,7 @@ export function renderSourceRoots({
 
   const note = document.createElement('div');
   note.className = 'src-roots-note';
-  note.textContent = t('可填写本机 VST3 / SFZ / SF2 文件夹；目录变更会保存到本机 sources.json。');
+  note.textContent = t('可填写本机的插件或采样音色文件夹；目录变更会自动保存。');
 
   const rows = document.createElement('div');
   rows.className = 'src-roots-list';
@@ -64,7 +64,7 @@ export function renderSourceRoots({
       const input = document.createElement('input');
       input.type = 'text';
       input.value = String(root || '');
-      input.placeholder = t('例如：D:/SoundFonts');
+      input.placeholder = t('例如：D:/音色库');
       input.setAttribute('aria-label', t('扫描目录路径 {index}', { index: index + 1 }));
       input.dataset.sourceRoot = 'true';
       input.dataset.testid = 'source-root';

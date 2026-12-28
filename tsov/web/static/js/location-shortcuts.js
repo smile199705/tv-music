@@ -114,7 +114,7 @@ export async function refreshLocationShortcuts() {
     const result = await api.locations(project);
     if (generation !== requestGeneration || project !== String(store.project || '')) return;
     renderRows(project, result.locations || []);
-    setStatus(t('路径仅对运行 TSOV 的本机显示。'));
+    setStatus(t('路径仅对运行本软件的本机显示。'));
   } catch (error) {
     if (generation !== requestGeneration) return;
     setStatus(error?.message || String(error), 'bad');

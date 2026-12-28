@@ -104,7 +104,7 @@ def score_duration(score: Score, root=None) -> float:
 def _resolve_project_audio(proj, rel: str) -> Path:
     """工程内音频相对路径解析（E2 护栏：须在 <工程根>/audio/ 内，防穿越）。"""
     if not rel:
-        raise HTTPException(400, "缺 file 参数")
+        raise HTTPException(400, "缺少文件参数")
     p = Path(str(rel))
     if p.is_absolute() or ".." in p.parts:
         raise HTTPException(400, f"非法音频路径：{rel!r}")

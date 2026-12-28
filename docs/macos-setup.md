@@ -187,9 +187,9 @@ TSOV_PORT=8791 bash scripts/start_web.sh
    brew list --versions fluid-synth
    ```
 
-### Q5：设置里的「音频输出 / WASAPI 独占」不见了
+### Q5：设置里的「音频输出 / 独占模式」不见了
 
-这是正常的。macOS 用的是 **CoreAudio**，没有 Windows 的 WASAPI 独占模式，所以设置菜单会自动隐藏「输出模式」这一行，直接使用系统默认输出设备。Windows 上仍然和以前一样显示。
+这是正常的。macOS 用的是 **CoreAudio**，没有 Windows 的 WASAPI 独占模式，所以设置菜单会自动隐藏「独占模式」这一项，直接使用系统默认输出设备。Windows 上仍然和以前一样显示。
 
 ### Q6：`brew install fluid-synth` 很慢或者失败
 

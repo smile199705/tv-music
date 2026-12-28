@@ -75,7 +75,7 @@ def register(app: FastAPI) -> None:
         proj = st().get_project(name)
         pack = str(body.get("pack") or "").strip()
         if not pack:
-            raise HTTPException(400, "需要 pack（风格包名；可选见 presets/arrangements/*.patterns.json）")
+            raise HTTPException(400, "需要指定风格包（可选风格包见预设目录）")
         strength = str(body.get("strength") or "standard")
         context = str(body.get("context") or "") or _context_text(proj)
         try:

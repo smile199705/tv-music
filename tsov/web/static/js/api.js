@@ -229,7 +229,7 @@ export const api = {
   agentsContext: (name, body) =>
     post('/api/projects/' + encodeURIComponent(name) + '/agents/context', body),
 
-  /* M-V8 E4 段2：AI 调参（事实 / 建议 / 应用 / 试听 / 丢弃；与 agent 同动作路径） */
+  /* M-V8 E4 段2：智能调参（事实 / 建议 / 应用 / 试听 / 丢弃；与 agent 同动作路径） */
   tuneAnalyze: (name, pack) =>
     post('/api/projects/' + encodeURIComponent(name) + '/tune/analyze', { pack: pack || null }),
   tuneSuggest: (name, body) =>

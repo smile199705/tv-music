@@ -185,7 +185,7 @@ async function doApply() {
     if (r.folder) {
       const nA = (r.audio_tracks || []).length;
       const nM = (r.midi_tracks || []).length;
-      let msg = t('已落位「') + r.folder + '」：' + nA + t(' 音频轨') + (nM ? ' + ' + nM + t(' MIDI 轨') : '');
+      let msg = t('已落位「') + r.folder + '」：' + nA + t(' 音频轨') + (nM ? ' + ' + nM + t(' 乐谱轨') : '');
       if (r.tempo && r.tempo.to != null) {
         msg += '；tempo ' + r.tempo.from + ' → ' + r.tempo.to + (r.tempo.applied ? '' : t('（未生效）'));
       }
@@ -247,7 +247,7 @@ function renderStep(s, idx) {
       ctl.value = String(s.params[key] != null ? s.params[key] : spec.default);
     }
     ctl.title = spec.type === 'text'
-      ? t('调性：auto=自动检测；或形如 C major / a minor / D dorian')
+      ? t('调性：留空=自动检测；或填写调名（如 C 大调 / a 小调 / D 多利亚调式）')
       : ((tool && tool.desc && (tool.desc.zh || tool.desc.en)) || '');
     ctl.dataset.param = key;
     ctl.addEventListener('change', () => {
@@ -275,7 +275,7 @@ function renderStep(s, idx) {
   /* 卡脚：动作 + 产物 */
   const ft = el('div', 'chain-ft');
   const mb = el('button', 'chain-btn chain-mute' + (s.mute ? ' on' : ''), s.mute ? t('已静音') : t('静音'));
-  mb.title = t('mute：本步跳过（存 chain.json，可撤销式重跑）');
+  mb.title = t('静音：本步跳过（可随时取消后重跑）');
   mb.onclick = () => toggleMute(idx, !s.mute);
   ft.appendChild(mb);
 
@@ -312,7 +312,7 @@ function renderStep(s, idx) {
     a.textContent = '↗ ' + s.artifact;
     a.href = api.chainArtifactUrl(store.project, s.artifact);
     a.target = '_blank';
-    a.title = t('打开产物（wav 直接试听；json 下载）');
+    a.title = t('打开产物（音频直接试听；其他文件下载）');
     ft.appendChild(a);
   }
 
@@ -344,7 +344,7 @@ export function renderChain() {
     (presetMeta && presetMeta.name && (presetMeta.name.zh || presetMeta.name.en)) || t('处理链'));
   title.title = (presetMeta && presetMeta.description
     && (presetMeta.description.zh || presetMeta.description.en))
-    || t('链 = 预设里的工具序列 + 参数；快档改参即自动顺跑，慢档改参后点「应用」｜静音=跳过该步｜产物在 chain/<运行时间戳>/');
+    || t('链 = 预设里的工具序列 + 参数；快档改参即自动顺跑，慢档改参后点「应用」｜静音=跳过该步｜产物按运行时间戳存放');
   head.appendChild(title);
 
   /* E1-6：预设选择器（切换 → 存 chain.json → 面板按新预设重渲染；运行中禁切） */
@@ -376,9 +376,9 @@ export function renderChain() {
   const toProj = el('button', 'chain-btn chain-to-proj', t('⇥ 进工程'));
   toProj.disabled = store.chain.running || busy || !store.chain.runTs;
   toProj.title = (store.chain.preset === 'song-decompose')
-    ? t('把最近一次拆解落成「拆解 · <源轨名>」文件夹（4 音频轨 + 转录 MIDI，并写入网格 tempo）；重跑幂等；undo 可回')
-    : t('把最近一次链产物落成一条「处理版」MIDI 轨（量化 + 调内吸附），插在源轨正下方；')
-      + t('重跑幂等（先删旧同名轨、含旧版双轨遗留）；undo 可回');
+    ? t('把最近一次拆解落成「拆解 · <源轨名>」文件夹（4 条音频轨 + 转录乐谱，并写入网格速度）；重跑幂等；可撤销')
+    : t('把最近一次链产物落成一条「处理版」乐谱轨（量化 + 调内吸附），插在源轨正下方；')
+      + t('重跑幂等（先删旧同名轨、含旧版双轨遗留）；可撤销');
   toProj.onclick = doApply;
   head.appendChild(toProj);
 

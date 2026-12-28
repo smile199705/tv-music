@@ -374,7 +374,7 @@ function drawRegion(y0, h, ti, trk, role) {
   ctx.beginPath(); ctx.moveTo(KEYS_W - 3.5, y0); ctx.lineTo(KEYS_W - 3.5, y0 + h); ctx.stroke();
   ctx.fillStyle = p.laneLabel;
   ctx.font = '11px "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif';
-  const nm = (trk.name || ('track ' + ti));
+  const nm = (trk.name || (t('轨道 ') + ti));
   ctx.fillText('🎵 ' + (nm.length > 7 ? nm.slice(0, 7) + '…' : nm), 8, y0 + 15);
   if (role === 'partner') ctx.fillText(t('副区'), 8, Math.min(y0 + 30, y0 + h - 6));
 

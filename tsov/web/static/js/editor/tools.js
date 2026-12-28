@@ -221,7 +221,7 @@ function selNotes() {
 
 function copySel() {
   const s = selNotes();
-  if (!s) { toast(t('先选中音符（框选 / Ctrl 多选）')); return null; }
+  if (!s) { toast(t('先选中音符（框选 / 按住控制键多选）')); return null; }
   const anchor = Math.min(...s.notes.map((n) => n.start));
   setClipboard(s.notes, anchor, s.track);
   toast(t('已复制 ') + s.notes.length + t(' 音'));
@@ -264,7 +264,7 @@ async function duplicateSel() {
 async function pasteTo(t0) {
   if (!store.project || !store.score) return;
   const clip = store.clipboard;
-  if (!clip.length) { toast(t('剪贴板为空（先 Ctrl+C）')); return; }
+  if (!clip.length) { toast(t('剪贴板为空（先复制）')); return; }
   const track = store.score.tracks[store.selection.track] ? store.selection.track : store.clipTrack;
   if (!store.score.tracks[track]) { toast(t('目标轨不存在')); return; }
   let dt = t0 - store.clipAnchor;

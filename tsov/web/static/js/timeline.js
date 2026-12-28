@@ -1,5 +1,6 @@
 /* timeline.js —— 时间标尺（小节/拍/秒）+ 轨道头面板（M1b：色条/名/参数控件/选中）+ 乐句 segments 底条 */
 import { t } from './i18n.js';
+import { programLabel } from './labels.js';
 
 import { bus } from './events.js';
 import { api } from './api.js';
@@ -69,7 +70,7 @@ async function refreshFreezeState(project) {
 async function freezeTrack(ti, force) {
   const tr = store.score && store.score.tracks[ti];
   if (!tr || !store.project || freezeBusyTracks.has(ti)) return;
-  const name = tr.name || ('track ' + ti);
+  const name = tr.name || (t('轨道 ') + ti);
   freezeBusyTracks.add(ti);
   setFreezeButtonBusy(ti, true);
   bus.dispatch('toast', t('冻结中（会先停止播放）…'));
@@ -89,7 +90,7 @@ async function freezeTrack(ti, force) {
 async function unfreezeTrack(ti) {
   const tr = store.score && store.score.tracks[ti];
   if (!tr || !store.project || freezeBusyTracks.has(ti)) return;
-  const name = tr.name || ('track ' + ti);
+  const name = tr.name || (t('轨道 ') + ti);
   freezeBusyTracks.add(ti);
   setFreezeButtonBusy(ti, true);
   const project = store.project;
@@ -280,7 +281,7 @@ function trackAddBtn() {
   const add = document.createElement('button');
   add.className = 'track-add';
   add.textContent = t('＋ 新建轨道');
-  add.title = t('新建一条空白 MIDI 轨（双击进入单轨视图画音符；走命令层可撤销）');
+  add.title = t('新建一条空白乐谱轨（双击进入单轨视图画音符；可撤销）');
   add.addEventListener('click', async () => {
     if (!store.project) { setError(t('先打开一个工程')); return; }
     try {
@@ -446,23 +447,23 @@ function wireSourceDropList(el) {
 
 function formatProgramShort(program) {
   const raw = String(program || '').trim();
-  if (!raw) return 'default';
+  if (!raw) return t('默认');
   const stripExt = (s, ext) => (s.toLowerCase().endsWith(ext) ? s.slice(0, -ext.length) : s);
   const baseName = (p) => {
     const parts = String(p).split(/[\\/]/).filter(Boolean);
     return parts.length ? parts[parts.length - 1] : String(p);
   };
   if (raw.startsWith('sfz:')) {
-    return stripExt(baseName(raw.slice(4)), '.sfz') + ' · sfz';
+    return stripExt(baseName(raw.slice(4)), '.sfz') + t(' · 采样');
   }
   if (raw.startsWith('vst3:')) {
-    return stripExt(baseName(raw.slice(5)), '.vst3') + ' · vst3';
+    return stripExt(baseName(raw.slice(5)), '.vst3') + t(' · 插件');
   }
   if (raw.startsWith('vst2:')) {
     const b = baseName(raw.slice(5));
-    return stripExt(stripExt(b, '.dll'), '.vst2') + ' · vst2';
+    return stripExt(stripExt(b, '.dll'), '.vst2') + t(' · 插件');
   }
-  return raw;
+  return programLabel(raw);
 }
 
 function renderTracks(el) {
@@ -512,13 +513,13 @@ function renderTracks(el) {
       const fd = ((store.score.folders || {})[tr.folder]) || {};
       const fm = document.createElement('button');
       fm.className = 'ms' + (fd.mute ? ' on' : '');
-      fm.textContent = 'M';
-      fm.title = t('文件夹静音（成员轨；VCA 式）');
+      fm.textContent = t('静');
+      fm.title = t('文件夹静音（作用于成员轨）');
       fm.addEventListener('click', (e) => { e.stopPropagation(); postFolderMix(tr.folder, { mute: !fd.mute }); });
       const fs = document.createElement('button');
       fs.className = 'ms solo' + (fd.solo ? ' on' : '');
-      fs.textContent = 'S';
-      fs.title = t('文件夹独奏（成员轨；VCA 式）');
+      fs.textContent = t('独');
+      fs.title = t('文件夹独奏（作用于成员轨）');
       fs.addEventListener('click', (e) => { e.stopPropagation(); postFolderMix(tr.folder, { solo: !fd.solo }); });
       const fv = document.createElement('input');
       fv.type = 'number'; fv.min = '0'; fv.max = '2'; fv.step = '0.05';
@@ -532,7 +533,7 @@ function renderTracks(el) {
       l2.appendChild(fv);
       hd.appendChild(l1);
       hd.appendChild(l2);
-      hd.title = t('单击：选中该文件夹（M 键给它建旗）｜ ▾ 折叠/展开 ｜ M/S/音量：文件夹层（VCA）｜ 拖动：整体排序');
+      hd.title = t('单击：选中该文件夹（按 M 键给它建旗）｜ ▾ 折叠/展开 ｜ 静音/独奏/音量：文件夹层｜ 拖动：整体排序');
       /* v0.2 批C 后段（P5）：文件夹整块拖排序（成员连续化不变量）+ 接受轨拖入 */
       hd.draggable = true;
       hd.addEventListener('dragstart', (e) => {
@@ -643,7 +644,7 @@ function renderTracks(el) {
     top.className = 'track-top';
     const name = document.createElement('div');
     name.className = 'track-name';
-    name.textContent = tr.name || ('track ' + ti);
+    name.textContent = tr.name || (t('轨道 ') + ti);
     const eye = document.createElement('button');
     const isHidden = store.hiddenTracks.has(ti);
     const isRefTr = store.refs.has(ti);
@@ -672,12 +673,12 @@ function renderTracks(el) {
     top.appendChild(name);
     const m = document.createElement('button');
     m.className = 'ms' + (tr.mute ? ' on' : '');
-    m.textContent = 'M';
+    m.textContent = t('静');
     m.title = t('静音');
     m.onclick = (e) => { e.stopPropagation(); postMix(ti, { mute: !tr.mute }, tr.mute ? t('取消静音') : t('静音')); };
     const s = document.createElement('button');
     s.className = 'ms solo' + (tr.solo ? ' on' : '');
-    s.textContent = 'S';
+    s.textContent = t('独');
     s.title = t('独奏');
     s.onclick = (e) => { e.stopPropagation(); postMix(ti, { solo: !tr.solo }, tr.solo ? t('取消独奏') : t('独奏')); };
     if (isMain || isPartner) {
@@ -724,9 +725,9 @@ function renderTracks(el) {
     sub.textContent = formatProgramShort(inst.program) + ' · ' + tr.notes.length + t(' 音') + busTail;
     const fullProgText = (inst.program || 'default') + ' · ' + tr.notes.length + t(' 音') + busTail;
     /* 窄档小字行会隐藏（CSS）→ 信息并进 tooltip */
-    item.title = (tr.name || ('track ' + ti)) + ' · ' + fullProgText +
+    item.title = (tr.name || (t('轨道 ') + ti)) + ' · ' + fullProgText +
       (isMain ? t(' ｜ 主轨（单轨写谱中）') : '') + (isPartner ? t(' ｜ 副区') : '') +
-      t(' ｜ 单击：') + (single ? t('上/下副区') : t('选中')) + t(' ｜ Ctrl+单击：') + (single ? t('切主（原主降副）') : t('参照层')) +
+      t(' ｜ 单击：') + (single ? t('上/下副区') : t('选中')) + t(' ｜ 按住控制键单击：') + (single ? t('切主（原主降副）') : t('参照层')) +
       t(' ｜ 双击：') + (single ? t('独立打开') : t('进入单轨写谱')) + t(' ｜ 右键：轨道菜单');
 
     body.appendChild(top);
@@ -756,7 +757,7 @@ function renderTracks(el) {
       e.preventDefault();
       if (!store.project) return;
       const cur = tr.folder || '';
-      const tname = tr.name || ('track ' + ti);
+      const tname = tr.name || (t('轨道 ') + ti);
       const nTracks = store.score ? store.score.tracks.length : 0;
       const selectedTargets = selectedFreezeTargets(ti);
       const allTargets = (store.score && store.score.tracks || []).map((_track, index) => index);
@@ -839,14 +840,14 @@ function renderTracks(el) {
             const ok = await confirmDialog({
               title: t('删除轨道'),
               message: t('删除轨道「') + tname + '」？' + (nTracks <= 1 ? t('（最后一条音轨，工程将变空！）') : '') +
-                       t('（书签引用一并清理；可 Ctrl+Z 撤销）'),
+                       t('（书签引用一并清理；可撤销）'),
               danger: true,
             });
             if (!ok) return;
             api.postBatch(store.project, t('删除轨道'), [{ op: 'remove_track', track: ti }], null)
               .then((r) => {
                 if (!r.applied) { setError(t('被拒：') + (r.errors || []).join('；')); return; }
-                bus.dispatch('toast', t('已删除「') + tname + t('」（可 Ctrl+Z 撤销）'));
+                bus.dispatch('toast', t('已删除「') + tname + t('」（可撤销）'));
                 /* 索引校正：删除后原 ti+1 起前移；主轨/选中轨按删位更新（防脏索引渲染） */
                 const newCount = Math.max(0, nTracks - 1);
                 const fix = (i) => (i === ti ? Math.min(ti, Math.max(0, newCount - 1)) : (i > ti ? i - 1 : i));
@@ -942,7 +943,7 @@ async function removeLaneOp(ti, lane) {
     const r = await api.postBatch(store.project, t('移除自动化道'),
       [{ op: 'remove_lane', track: ti, value: { id: lane.id || lane.param } }],
       t('移除自动化道：') + lane.label);
-    if (r.applied) bus.dispatch('toast', t('已移除道「') + lane.label + t('」（曲线数据保留，可 Ctrl+Z 撤销）'));
+    if (r.applied) bus.dispatch('toast', t('已移除道「') + lane.label + t('」（曲线数据保留，可撤销）'));
     else setError(t('被拒：') + (r.errors || []).join('；'));
   } catch (e) { setError(e.message); }
 }
@@ -1168,7 +1169,7 @@ export function openRenameAt(i, anchorClientX, anchorClientY) {
   const inp = document.createElement('input');
   inp.className = 'mk-rename';
   inp.value = bms[i].label || '';
-  inp.placeholder = t('名称（回车确认 / Esc 取消）');
+  inp.placeholder = t('名称（回车确认 / 退出键取消）');
   inp.style.left = Math.max(8, Math.min(anchorClientX, window.innerWidth - 240)) + 'px';
   inp.style.top = Math.max(8, anchorClientY) + 'px';
   document.body.appendChild(inp);

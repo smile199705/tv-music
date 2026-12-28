@@ -106,7 +106,7 @@ def test_generate_unknown_pack_404(env):
 def test_generate_missing_pack_400(env):
     name = _make_project(env)
     r = env["client"].post(f"/api/projects/{name}/arrange/generate", json={})
-    assert r.status_code == 400 and "pack" in r.json()["error"]
+    assert r.status_code == 400 and "风格包" in r.json()["error"]
 
 
 # ---------------------------------------------------------------------------

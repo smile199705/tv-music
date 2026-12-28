@@ -89,7 +89,7 @@ def _export_via_live(state: WebState, proj, out_dir: Path, body: ExportIn) -> di
     rng = None
     if body.range is not None:
         if not (isinstance(body.range, (list, tuple)) and len(body.range) == 2):
-            raise ValueError("range 需为 [起, 止] 两元素（秒）")
+            raise ValueError("导出范围需包含起点和终点两个数（秒）")
         rng = [float(body.range[0]), float(body.range[1])]
         if not (rng[0] >= 0 and rng[1] > rng[0]):
             raise ValueError(f"选段非法：[{rng[0]}, {rng[1]}]（需 0 ≤ 起 < 止）")

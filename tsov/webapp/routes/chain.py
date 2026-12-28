@@ -44,7 +44,7 @@ def apply_chain_run(ws: WebState, proj, *, run_ts=None, source_track=None) -> di
     if source_track is None:
         source_track = saved.get("source_track")
     if source_track is None:
-        raise HTTPException(409, "链未记录源轨（先运行一次链或显式给 source_track）")
+        raise HTTPException(409, "处理链未记录源轨（请先运行一次处理链，或明确指定源轨）")
     try:
         plan = build_apply_commands(list(proj.score.tracks), source_track=int(source_track),
                                     notes=got["processed"],
@@ -90,7 +90,7 @@ def _apply_decompose_run(ws: WebState, proj, *, saved: dict, run_ts=None,
     if source_track is None:
         source_track = saved.get("source_track")
     if source_track is None:
-        raise HTTPException(409, "链未记录源轨（先运行一次链或显式给 source_track）")
+        raise HTTPException(409, "处理链未记录源轨（请先运行一次处理链，或明确指定源轨）")
 
     # ① 四路入库（内容寻址；重复入库自动去重）
     stem_files: dict = {}

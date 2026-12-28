@@ -177,10 +177,10 @@ def test_m1_transport_pause_static_contract():
     main_src = (JS_DIR / "main.js").read_text(encoding="utf-8")
     en_src = (JS_DIR / "i18n-en.js").read_text(encoding="utf-8")
 
-    assert 'id="btn-play"' in html_src and 'title="播放 / 暂停（Space）"' in html_src
+    assert 'id="btn-play"' in html_src and 'title="播放 / 暂停（空格键）"' in html_src
     assert (
-        'title="停止并回起点（双击回零；Home 回零）"' in html_src
-        and 'aria-label="停止并回起点（双击回零；Home 回零）"' in html_src
+        'title="停止并回到开头（双击回零；按起始键回零）"' in html_src
+        and 'aria-label="停止并回到开头（双击回零；按起始键回零）"' in html_src
     )
     assert "playPause: (name) => post('/api/projects/' + encodeURIComponent(name) + '/play/pause', {})," in api_src
     assert "opts.seek != null" in api_src and "qs.set('seek'" in api_src
@@ -195,9 +195,9 @@ def test_m1_transport_pause_static_contract():
         assert needle in playback_src
     assert "t('播放 / 暂停（停在当前位置）')" in main_src
     for key in (
-        '播放 / 暂停（Space）',
+        '播放 / 暂停（空格键）',
         '暂停',
-        '停止并回起点（双击回零；Home 回零）',
+        '停止并回到开头（双击回零；按起始键回零）',
         '播放 / 暂停（停在当前位置）',
     ):
         assert f"'{key}':" in en_src

@@ -40,12 +40,12 @@ def _require_local_directory_request(request: Request) -> None:
         host_name = (host_parts.hostname or "").rstrip(".").lower()
         host_port = host_parts.port
     except ValueError as exc:
-        raise HTTPException(403, "Host 不合法，拒绝打开本机目录") from exc
+        raise HTTPException(403, "来源主机不合法，拒绝打开本机目录") from exc
     if (host_parts.username is not None or host_parts.password is not None
             or host_parts.path or host_parts.query or host_parts.fragment):
-        raise HTTPException(403, "Host 不合法，拒绝打开本机目录")
+        raise HTTPException(403, "来源主机不合法，拒绝打开本机目录")
     if host_name not in {"localhost", "127.0.0.1", "::1"}:
-        raise HTTPException(403, "Host 不属于本机地址，拒绝打开本机目录")
+        raise HTTPException(403, "来源主机不属于本机地址，拒绝打开本机目录")
 
     origin = request.headers.get("origin")
     if origin:
@@ -56,14 +56,14 @@ def _require_local_directory_request(request: Request) -> None:
             origin_port = origin_parts.port or (443 if scheme == "https" else 80)
             effective_host_port = host_port or (443 if request.url.scheme == "https" else 80)
         except ValueError as exc:
-            raise HTTPException(403, "Origin 不合法，拒绝打开本机目录") from exc
+            raise HTTPException(403, "来源地址不合法，拒绝打开本机目录") from exc
         if (origin_parts.username is not None or origin_parts.password is not None
                 or origin_parts.path or origin_parts.query or origin_parts.fragment
                 or scheme not in {"http", "https"}
                 or origin_name not in {"localhost", "127.0.0.1", "::1"}
                 or origin_name != host_name
                 or origin_port != effective_host_port):
-            raise HTTPException(403, "Origin 与本机 Host 不匹配，拒绝打开本机目录")
+            raise HTTPException(403, "来源地址与本机不匹配，拒绝打开本机目录")
 
 
 def register(app: FastAPI) -> None:
@@ -108,12 +108,12 @@ def register(app: FastAPI) -> None:
         try:
             body = await request.json()
         except Exception as exc:  # noqa: BLE001
-            raise HTTPException(400, "请求体必须是 JSON 对象") from exc
+            raise HTTPException(400, "请求内容格式不正确") from exc
         if not isinstance(body, dict) or set(body) != {"category"}:
-            raise HTTPException(400, "请求体只允许 category 字段")
+            raise HTTPException(400, "请求内容只允许包含目录类别字段")
         category = body.get("category")
         if not isinstance(category, str) or not category.strip():
-            raise HTTPException(400, "category 需为白名单目录类别")
+            raise HTTPException(400, "目录类别不在允许范围内")
         root = checked_project_root(project)
         try:
             location = open_location(category, root)

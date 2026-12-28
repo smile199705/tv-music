@@ -1677,7 +1677,7 @@ class LiveTransport:
             raw_plugin = str(raw_params.get("path") or "").strip()
             if not raw_plugin:
                 raise LiveUnsupported(
-                    f"{target}[{track_idx}] 效果槽 [{fx_idx}] 是 VST3 但缺少插件路径"
+                    f"{target}[{track_idx}] 效果槽 [{fx_idx}] 是插件但缺少插件路径"
                 )
             plugin = resolve_vst3_binary(raw_plugin)
             try:
@@ -1686,7 +1686,7 @@ class LiveTransport:
                 plugin = str(plugin)
             if not Path(plugin).exists():
                 raise LiveUnsupported(
-                    f"{target}[{track_idx}] 效果槽 [{fx_idx}] VST3 不存在：{raw_plugin}"
+                    f"{target}[{track_idx}] 效果槽 [{fx_idx}] 插件不存在：{raw_plugin}"
                 )
             state_path = self._resolve_existing_state(raw_params.get("state_path"), project)
             if state_path is None:
@@ -1915,7 +1915,7 @@ class LiveTransport:
             if program.startswith("vst3:"):
                 plugin = _resolve_plugin(program)
                 if plugin is None or not plugin.exists():
-                    raise LiveUnsupported(f"VST3 插件不存在：{track.name} / {program}")
+                    raise LiveUnsupported(f"插件不存在：{track.name} / {program}")
                 if state_path is None:
                     saved = self._editor_state_for(
                         project,
@@ -1943,15 +1943,15 @@ class LiveTransport:
                     item["state"] = state_path
             elif program.startswith("vst2:") or program.lower().endswith(".dll"):
                 raise LiveUnsupported(
-                    f"VST2 轨不支持实时播放，请先 Freeze 该轨或改走导出：{track.name} / {program}")
+                    f"旧版插件轨不支持实时播放，请先冻结该轨或改走导出：{track.name} / {program}")
             elif program.startswith("sfz:"):
                 plugin = _resolve_plugin(f"vst3:{_DEFAULT_SFIZZ}")
                 if plugin is None or not plugin.exists():
-                    raise LiveUnsupported("sfizz VST3 不可用，无法实时播放 SFZ 轨")
+                    raise LiveUnsupported("采样音源不可用，无法实时播放采样轨")
                 # P127：SFZ 轨始终按当前 sfz 路径生成 sfizz state，避免被换源残留的 VST3 preset 劫持
                 raw_sfz = program[len("sfz:"):].strip()
                 if not raw_sfz:
-                    raise LiveUnsupported(f"SFZ 轨路径为空：{track.name}")
+                    raise LiveUnsupported(f"采样轨路径为空：{track.name}")
                 sfz_path = Path(raw_sfz)
                 if not sfz_path.is_absolute():
                     sfz_path = project.root / sfz_path
@@ -1959,7 +1959,7 @@ class LiveTransport:
                     state_path = str(ensure_sfizz_state(sfz_path))
                 except (FileNotFoundError, ValueError, OSError) as exc:
                     raise LiveUnsupported(
-                        f"SFZ 轨无法生成 sfizz 实时状态（{track.name}）：{exc}"
+                        f"采样轨无法生成实时状态（{track.name}）：{exc}"
                     ) from exc
                 item.update({"type": "vst3", "plugin": str(plugin), "state": state_path})
             else:
@@ -1972,7 +1972,7 @@ class LiveTransport:
                 if not sf2_path.is_absolute():
                     sf2_path = project.root / sf2_path
                 if not sf2_path.is_file():
-                    raise LiveUnsupported(f"轨级 SoundFont 不存在：{track.name} / {sf2_path}")
+                    raise LiveUnsupported(f"轨级音色库不存在：{track.name} / {sf2_path}")
                 item.update(
                     {
                         "type": "sf2",
@@ -4012,7 +4012,7 @@ class LiveTransport:
 
         size = _validated_live_block_size(block_size)
         if size is None:
-            raise ValueError("block_size must be one of 132, 256, 512")
+            raise ValueError("缓冲块长只能是 132、256 或 512")
         set_global_settings({"live_block_size": size})
         with self._session_lock:
             self._block_size = size
@@ -4121,7 +4121,7 @@ class LiveTransport:
 
         normalized = _validated_live_device_mode(mode)
         if normalized is None:
-            raise ValueError("mode must be 'shared' or 'exclusive'")
+            raise ValueError("输出模式只能是「系统共享」或「独占」")
         set_global_settings({"live_device_mode": normalized})
         with self._session_lock:
             self._device_mode = normalized
@@ -4286,10 +4286,10 @@ class LiveTransport:
         if duration is not None:
             duration = float(duration)
             if not math.isfinite(duration) or duration <= 0:
-                raise ValueError("duration must be greater than zero")
+                raise ValueError("时长必须大于零")
         start = float(start)
         if not math.isfinite(start):
-            raise ValueError("start must be finite")
+            raise ValueError("起始时间必须是有效数字")
         self._ensure_latest_live_sync(project)
         with self._lifecycle_lock:
             # P134: 冷启动时须先拉起 sidecar（可能入队 progressive_pending_tracks），
@@ -4871,7 +4871,7 @@ class LiveTransport:
         program = str(getattr(project.score.tracks[track_idx].instrument, "program", "") or "")
         if not program.startswith("vst3:"):
             raise LiveEditorUnavailable(
-                f"轨 {track_idx} 不是 VST3 音源（program={program!r}）"
+                f"轨 {track_idx} 不是插件音源（音色={program!r}）"
             )
         return program[len("vst3:"):]
 
@@ -4890,11 +4890,11 @@ class LiveTransport:
         eff = effects[fx_idx]
         if str(getattr(eff, "type", "") or "") != "vst3":
             raise LiveEditorUnavailable(
-                f"效果槽 {fx_idx} 不是 VST3（type={getattr(eff, 'type', None)!r}）"
+                f"效果槽 {fx_idx} 不是插件效果（类型={getattr(eff, 'type', None)!r}）"
             )
         plugin = str((getattr(eff, "params", None) or {}).get("path") or "").strip()
         if not plugin:
-            raise LiveEditorError(f"VST3 效果槽 {fx_idx} 缺少 path")
+            raise LiveEditorError(f"插件效果槽 {fx_idx} 缺少路径")
         return plugin
 
     @staticmethod
@@ -4912,7 +4912,7 @@ class LiveTransport:
         effect = effects[score_fx_idx]
         if str(getattr(effect, "type", "") or "") != "vst3":
             raise LiveEditorUnavailable(
-                f"效果槽 {score_fx_idx} 不是可进入实时宿主的 VST3 效果"
+                f"效果槽 {score_fx_idx} 不是可进入实时引擎的插件效果"
             )
         return int(score_fx_idx)
 
@@ -5146,7 +5146,7 @@ class LiveTransport:
                 window_uid=window_uid,
             )
             if not isinstance(result, dict):
-                raise LiveEditorError("实时宿主 open_editor 未返回状态对象")
+                raise LiveEditorError("实时引擎未返回插件界面状态")
             try:
                 self._assert_live_request_current()
             except LiveRequestSuperseded:
@@ -5257,7 +5257,7 @@ class LiveTransport:
                 window_uid=window_uid,
             )
             if not isinstance(result, dict):
-                raise LiveEditorError("实时宿主 open_editor 未返回状态对象")
+                raise LiveEditorError("实时引擎未返回插件界面状态")
             try:
                 self._assert_live_request_current()
             except LiveRequestSuperseded:

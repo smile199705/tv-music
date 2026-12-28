@@ -171,7 +171,7 @@ def test_manifest_rejects_missing_sfz_file_cleanly(tmp_path, monkeypatch):
         Track(name="broken", instrument=Instrument(backend="sfz", program=f"sfz:{tmp_path / 'nope.sfz'}"),
               notes=[_note(60)]),
     ])
-    with pytest.raises(LiveUnsupported, match="SFZ 轨无法生成 sfizz 实时状态"):
+    with pytest.raises(LiveUnsupported, match="采样轨无法生成实时状态"):
         LiveTransport(EventBus())._manifest_for(_Project(score, tmp_path))
 
 

@@ -48,11 +48,11 @@ def _friendly_llm_error(msg: str, model: str) -> str:
     """LLM 自检失败 → 中文人话提示（401/403/404/400/超时/连接失败族）。"""
     m = msg or ""
     if "401" in m or "403" in m:
-        return "Key 无效或无权限（HTTP 401/403）——检查 Key 是否完整、有效"
+        return "密钥无效或无权限（401/403）——请检查密钥是否完整、有效"
     if "404" in m:
-        return "接口地址 404——检查地址（一般以 /v1/chat/completions 结尾）"
+        return "接口地址不存在（404）——请检查地址是否填写正确"
     if "400" in m:
-        return f"请求被拒（HTTP 400）——模型名「{model}」可能不被该接口支持"
+        return f"请求被拒（400）——模型「{model}」可能不被该接口支持"
     if "Timeout" in m or "timed out" in m:
         return "连接超时——检查网络与接口地址"
     if any(x in m for x in ("ConnectionError", "ProxyError", "SSLError", "NewConnectionError", "getaddrinfo")):
@@ -194,7 +194,7 @@ def register(app: FastAPI) -> None:
         ep = resolve_endpoint(**kw)
         model = resolve_model(**kw)
         if not key:
-            return {"ok": False, "message": "未配置 Key——请先填写 API Key", "endpoint": ep, "model": model}
+            return {"ok": False, "message": "未配置密钥——请先填写接口密钥", "endpoint": ep, "model": model}
         try:
             chat_post_json({"model": model, "messages": [{"role": "user", "content": "ping"}], "max_tokens": 1},
                            api_key=key, endpoint=ep, timeout=30.0)

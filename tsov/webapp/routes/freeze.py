@@ -178,13 +178,13 @@ def register(app: FastAPI) -> None:
         b = body or {}
         action = str(b.get("action") or "").strip().lower()
         if action not in {"freeze", "unfreeze"}:
-            raise HTTPException(400, "action 必须是 freeze 或 unfreeze")
+            raise HTTPException(400, "操作只能是「冻结」或「解冻」")
         raw_tracks = b.get("tracks")
         if not isinstance(raw_tracks, list) or not raw_tracks:
-            raise HTTPException(400, "tracks 必须是非空轨道索引列表")
+            raise HTTPException(400, "轨道列表不能为空")
         force = b.get("force", False)
         if not isinstance(force, bool):
-            raise HTTPException(400, "force 必须是布尔值")
+            raise HTTPException(400, "强制选项必须是「是」或「否」")
 
         failed: list[dict] = []
         skipped: list[dict] = []

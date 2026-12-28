@@ -46,7 +46,7 @@ function renderLiveOperation(operation = store.liveOperation) {
         : phase === 'acquiring_audio_device'
           ? t('正在准备音频设备')
           : t('正在准备实时宿主');
-    operationPill.textContent = `${phaseText} · ${seconds}s`;
+    operationPill.textContent = `${phaseText} · ${seconds} 秒`;
     operationPill.title = String(operation.error || t('实时插件加载状态'));
     operationPill.className = 'live-operation-pill active';
     operationPill.hidden = false;
@@ -307,7 +307,7 @@ export async function playHost() {
       if (r.device_fallback) {
         toast(t('独占模式不可用，已用共享模式播放（延迟可能略高）'));
       } else {
-        toast(t('实时播放中（sidecar；⏹ 停止）…'));
+        toast(t('实时播放中（后台音频引擎；⏹ 停止）…'));
       }
     } else {
       toast(t('宿主播放完毕（') + r.duration + 's）');

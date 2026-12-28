@@ -163,7 +163,7 @@ export const store = {
     loaded: false,
   },
 
-  /* M-V8 E4 段2：AI 调参（事实包 / 建议批次 / 勾选 / 应用小结；真值 = 后端 tune/） */
+  /* M-V8 E4 段2：智能调参（事实包 / 建议批次 / 勾选 / 应用小结；真值 = 后端 tune/） */
   tune: {
     facts: null,               // 最近一次 analyze / suggest 内附事实快照
     batch: null,               // 展示中的批次（suggest / get 回填）
@@ -174,7 +174,7 @@ export const store = {
     loaded: false,
   },
 
-  /* M-V8 E4 段3：AI 配器（风格包/强度 → 生成批次 → 试听/进工程；真值 = 后端 arrange/） */
+  /* M-V8 E4 段3：智能配器（风格包/强度 → 生成批次 → 试听/进工程；真值 = 后端 arrange/） */
   arrange: {
     packs: [],                 // /arrange/packs（有模式库的风格包）
     pack: '',                  // 选中风格包（生成必填）

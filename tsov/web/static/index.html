@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>the shape of voice — 可视化宿主</title>
+<title>形之声 — 可视化宿主</title>
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/sources.css">
 </head>
 <body>
 <header id="topbar">
-  <div class="brand">tsov<span class="brand-sub" data-i18n>可视化宿主</span></div>
+  <div class="brand"><span data-i18n>形之声</span><span class="brand-sub" data-i18n>可视化宿主</span></div>
 
   <select id="project-select" title="选择工程" data-i18n-title></select>
 
@@ -18,16 +18,16 @@
     <div id="menu-file" class="menu-pop" hidden>
       <button class="mi" id="mi-new" data-i18n>新建工程…</button>
       <button class="mi" id="mi-rename" data-i18n>重命名工程…</button>
-      <button class="mi mi-danger" id="mi-delete" data-i18n>删除当前工程…<span class="mi-sub" data-i18n>移入 .trash · 可找回</span></button>
-      <button class="mi" id="mi-import" data-i18n>导入工程…<span class="mi-sub" data-i18n>score.json 回流</span></button>
+      <button class="mi mi-danger" id="mi-delete" data-i18n>删除当前工程…<span class="mi-sub" data-i18n>移入回收站 · 可找回</span></button>
+      <button class="mi" id="mi-import" data-i18n>导入工程…<span class="mi-sub" data-i18n>乐谱文件回流</span></button>
       <button class="mi" id="mi-import-audio" data-i18n>导入音频素材…<span class="mi-sub" data-i18n>参考轨 / 原曲对照</span></button>
       <input type="file" id="audio-file-input" accept="audio/*,.flac,.mp3,.wav,.m4a,.ogg,.opus,.aiff" hidden>
-      <button class="mi" id="mi-import-midi" data-i18n>导入 MIDI…<span class="mi-sub" data-i18n>.mid/.midi → 追加轨</span></button>
+      <button class="mi" id="mi-import-midi" data-i18n>导入乐谱…<span class="mi-sub" data-i18n>乐谱文件 → 追加为新轨道</span></button>
       <input type="file" id="midi-file-input" accept=".mid,.midi,audio/midi,audio/x-midi" hidden>
-      <button class="mi" id="mi-import-decompose" data-i18n>导入成品歌拆解…<span class="mi-sub" data-i18n>整曲 → 分离四轨 + 人声 MIDI</span></button>
+      <button class="mi" id="mi-import-decompose" data-i18n>导入成品歌拆解…<span class="mi-sub" data-i18n>整曲 → 分离四轨 + 人声旋律</span></button>
       <div class="mi-block" id="import-project-row" hidden>
-        <select id="import-project-select" title="候选：output/ 下可导入的 score json" data-i18n-title></select>
-        <input id="import-project-path" placeholder="或粘贴 output/ 内 json 路径" data-i18n-placeholder>
+        <select id="import-project-select" title="候选：输出文件夹下可导入的乐谱文件" data-i18n-title></select>
+        <input id="import-project-path" placeholder="或粘贴输出文件夹内的乐谱文件路径" data-i18n-placeholder>
         <div class="mi-block-row">
           <input id="import-project-name" placeholder="工程名（可改）" size="14" data-i18n-placeholder>
           <button id="btn-import-project-confirm" data-i18n>导入</button>
@@ -36,7 +36,7 @@
       </div>
       <button class="mi" id="mi-refresh" data-i18n>刷新工程列表</button>
       <div class="mi-sep"></div>
-      <button class="mi" id="mi-export" data-i18n>导出…<span class="mi-sub" data-i18n>master · 分轨 stems · MIDI</span></button>
+      <button class="mi" id="mi-export" data-i18n>导出…<span class="mi-sub" data-i18n>成品混音 · 分轨 · 乐谱</span></button>
       <button class="mi" id="mi-rebuild-snapshot" data-i18n>生成/刷新预览快照<span class="mi-sub" data-i18n>开工程秒听上次进度</span></button>
       <div class="mi-sep"></div>
       <button class="mi" id="mi-fav" data-i18n>收藏当前版本 ★<span class="mi-sub" data-i18n>强留存</span></button>
@@ -47,19 +47,19 @@
   </div>
 
   <div class="group transport">
-    <button id="btn-play" title="播放 / 暂停（Space）" data-i18n-title><svg class="ic" aria-hidden="true"><use href="icons.svg#play"/></svg><span class="btn-txt" data-i18n>播放</span></button>
-    <button id="btn-stop" title="停止并回起点（双击回零；Home 回零）" aria-label="停止并回起点（双击回零；Home 回零）" data-i18n-title><svg class="ic" aria-hidden="true"><use href="icons.svg#square"/></svg></button>
-    <button id="btn-loop" title="循环播放（L）：在标尺上拖动划区间；双击区间清除" aria-label="循环播放（L）：在标尺上拖动划区间；双击区间清除" data-i18n-title><svg class="ic" aria-hidden="true"><use href="icons.svg#repeat"/></svg></button>
+    <button id="btn-play" title="播放 / 暂停（空格键）" data-i18n-title><svg class="ic" aria-hidden="true"><use href="icons.svg#play"/></svg><span class="btn-txt" data-i18n>播放</span></button>
+    <button id="btn-stop" title="停止并回到开头（双击回零；按起始键回零）" aria-label="停止并回到开头（双击回零；按起始键回零）" data-i18n-title><svg class="ic" aria-hidden="true"><use href="icons.svg#square"/></svg></button>
+    <button id="btn-loop" title="循环播放（L 键）：在标尺上拖动划区间；双击区间清除" aria-label="循环播放（L 键）：在标尺上拖动划区间；双击区间清除" data-i18n-title><svg class="ic" aria-hidden="true"><use href="icons.svg#repeat"/></svg></button>
     <button id="btn-metro" title="节拍器（随播放走拍：强拍高音）" aria-label="节拍器（随播放走拍：强拍高音）" data-i18n-title><svg class="ic" aria-hidden="true"><use href="icons.svg#timer"/></svg></button>
-    <button id="btn-follow" class="follow-btn" title="播放头跟随模式（F：翻页 / 平滑 / 关）" data-i18n-title data-i18n>跟随：翻页</button>
+    <button id="btn-follow" class="follow-btn" title="播放头跟随模式（F 键：翻页 / 平滑 / 关）" data-i18n-title data-i18n>跟随：翻页</button>
     <button id="btn-release-audio" class="follow-btn" title="立即释放音频驱动（交还声卡给其他软件，保留插件热态）" data-i18n-title data-i18n>释放驱动</button>
     <button id="btn-preview-snapshot" class="follow-btn snapshot-btn" hidden title="秒播上次保存的全曲混音快照（不等插件冷启动）" data-i18n-title><span class="btn-txt" data-i18n>快照试听</span></button>
     <button id="btn-switch-live" class="follow-btn snapshot-handoff-btn" hidden title="实时引擎已就绪，从当前位置切回实时播放" data-i18n-title data-i18n>切回实时</button>
   </div>
 
   <div class="group metro-group">
-    <label class="metro" title="速度（BPM：回车/失焦提交，命令层 set_tempo）" data-i18n-title>♩=<input id="tempo-input" type="number" min="20" max="400" step="0.1"></label>
-    <label class="metro metro-chk" title="改速度时音符/书签/automation 一起等比缩放（默认开，DAW 习惯）；取消勾选 = 仅改谱面" data-i18n-title><input id="tempo-rescale" type="checkbox" checked><span class="chk-txt" data-i18n>跟速</span></label>
+    <label class="metro" title="速度（每分钟拍数：回车或失焦提交）" data-i18n-title>♩=<input id="tempo-input" type="number" min="20" max="400" step="0.1"></label>
+    <label class="metro metro-chk" title="改速度时音符、书签、自动化一起等比缩放（默认开，编曲软件习惯）；取消勾选 = 仅改谱面" data-i18n-title><input id="tempo-rescale" type="checkbox" checked><span class="chk-txt" data-i18n>跟速</span></label>
     <label class="metro" title="拍号（形如 6/8 / 3/4）" data-i18n-title><input id="sig-input" placeholder="4/4" size="4"></label>
   </div>
 
@@ -83,24 +83,24 @@
       <div id="menu-set" class="menu-pop right" hidden>
         <div class="set-group"><div class="sg-t" data-i18n>音频输出</div>
           <div class="set-row"><label data-i18n>输出</label>
-            <select id="set-out" title="系统共享不抢浏览器视频声音；WASAPI 独占提供更低延迟且切屏自动释放声卡" data-i18n-title>
+            <select id="set-out" title="系统共享不抢浏览器视频声音；独占模式提供更低延迟且切屏自动释放声卡" data-i18n-title>
               <option value="shared" data-i18n>系统共享（默认 · 切屏无冲突）</option>
-              <option value="exclusive" data-i18n>WASAPI 独占（极低延迟 · 切屏自动释放）</option>
+              <option value="exclusive" data-i18n>独占模式（极低延迟 · 切屏自动释放）</option>
             </select>
           </div>
           <div class="set-row"><label data-i18n>设备</label><span class="muted small" id="set-device" data-i18n>系统默认设备</span></div>
           <div class="set-row"><label data-i18n>实时缓冲</label>
-            <select id="set-live-block-size" title="Live 音频缓冲块长（越小延迟越低，越大越抗过载）" data-i18n-title>
-              <option value="132" data-i18n>132 样本 (3.0 ms · 极限低延迟)</option>
-              <option value="256" data-i18n>256 样本 (5.8 ms · 推荐默认)</option>
-              <option value="512" data-i18n>512 样本 (11.6 ms · 高抗抖动)</option>
+            <select id="set-live-block-size" title="实时音频缓冲块长（越小延迟越低，越大越抗过载）" data-i18n-title>
+              <option value="132" data-i18n>132 样本（3.0 毫秒 · 极限低延迟）</option>
+              <option value="256" data-i18n>256 样本（5.8 毫秒 · 推荐默认）</option>
+              <option value="512" data-i18n>512 样本（11.6 毫秒 · 高抗抖动）</option>
             </select>
           </div>
           <div class="set-hint" data-i18n>共享模式与浏览器视频共存；独占模式切屏自动释放声卡</div>
         </div>
         <div class="set-group"><div class="sg-t" data-i18n>外观</div>
           <div class="set-row"><label data-i18n>主题</label>
-            <select id="set-theme"><option value="light" data-i18n>LIGHT · LIME（默认）</option><option value="dark" data-i18n>DARK · KLEIN</option></select>
+            <select id="set-theme"><option value="light" data-i18n>浅色 · 青柠（默认）</option><option value="dark" data-i18n>深色 · 克莱因</option></select>
           </div>
           <div class="set-row"><label data-i18n>界面缩放</label>
             <select id="set-ui-scale"><option value="0.9">90%</option><option value="1" data-i18n>100%（默认）</option><option value="1.15">115%</option><option value="1.3">130%</option></select>
@@ -108,13 +108,13 @@
         </div>
         <div class="set-group"><div class="sg-t" data-i18n>编辑</div>
           <div class="set-row"><label data-i18n>音符循环</label>
-            <input id="set-note-loop" type="checkbox" title="拖 Part 右缘延伸时重复音符（默认关）" data-i18n-title>
+            <input id="set-note-loop" type="checkbox" title="拖动片段右缘延伸时重复音符（默认关）" data-i18n-title>
             <span class="muted small" data-i18n>片段延伸时循环音符</span>
           </div>
           <div class="set-row"><label data-i18n>滚轮</label>
-            <select id="set-wheel-mode" title="DAW 标准：直接=纵向，Shift=横向，Ctrl/Alt=缩放" data-i18n-title>
-              <option value="daw" data-i18n>DAW 标准（默认）</option>
-              <option value="classic" data-i18n>经典 tsov</option>
+            <select id="set-wheel-mode" title="编曲软件标准：直接=纵向，上档键=横向，控制键或换挡键=缩放" data-i18n-title>
+              <option value="daw" data-i18n>编曲软件标准（默认）</option>
+              <option value="classic" data-i18n>经典形之声</option>
             </select>
           </div>
         </div>
@@ -132,32 +132,32 @@
           <div class="set-hint" data-i18n>弱留存：用户 20 步 / 对话 5 轮滑动窗口 · 强留存：★ 收藏 / 自动收藏（改动即存·本工程）</div>
           <div class="set-row"><button id="set-rt-apply-all" class="fav-del set-apply-all" title="把当前阈值/定时档写入全局档，对所有工程生效" data-i18n-title data-i18n>应用到全部工程…</button></div>
         </div>
-        <div class="set-group"><div class="sg-t">语言 / Language</div>
+        <div class="set-group"><div class="sg-t" data-i18n>界面语言</div>
           <div class="set-row"><label data-i18n>界面</label>
-            <select id="set-lang"><option value="zh">中文</option><option value="en">English</option></select>
+            <select id="set-lang"><option value="zh" data-i18n>中文</option><option value="en" data-i18n>英文</option></select>
           </div>
         </div>
-        <div class="set-group"><div class="sg-t" data-i18n>对话 / LLM</div>
-          <div class="set-row"><label>Key</label>
-            <input id="set-llm-key" type="password" placeholder="未配置（粘贴 API Key）" size="16" autocomplete="off" spellcheck="false" data-i18n-placeholder>
+        <div class="set-group"><div class="sg-t" data-i18n>对话 / 大模型</div>
+          <div class="set-row"><label data-i18n>密钥</label>
+            <input id="set-llm-key" type="password" placeholder="未配置（粘贴接口密钥）" size="16" autocomplete="off" spellcheck="false" data-i18n-placeholder>
           </div>
           <div class="set-row"><label data-i18n>地址</label>
-            <input id="set-llm-endpoint" type="text" placeholder="默认（DeepSeek 官方）" size="16" spellcheck="false" data-i18n-placeholder>
+            <input id="set-llm-endpoint" type="text" placeholder="默认（深度求索官方接口）" size="16" spellcheck="false" data-i18n-placeholder>
           </div>
           <div class="set-row"><label data-i18n>模型</label>
             <select id="set-llm-model-sel" title="选择对话/编曲使用的模型（每个选项下面有定位说明）" data-i18n-title></select>
           </div>
           <div class="set-row" id="set-llm-model-custom-row" hidden>
-            <label data-i18n>模型 ID</label>
-            <input id="set-llm-model" type="text" placeholder="自定义模型 ID（如 deepseek-v4-flash）" size="16" spellcheck="false" data-i18n-placeholder>
+            <label data-i18n>模型标识</label>
+            <input id="set-llm-model" type="text" placeholder="自定义模型标识（需与接口地址匹配）" size="16" spellcheck="false" data-i18n-placeholder>
           </div>
           <div class="set-hint" id="set-llm-model-desc"></div>
           <div class="set-hint" id="set-llm-src">—</div>
-          <div class="set-hint" data-i18n>支持任意 OpenAI 兼容接口（…/v1/chat/completions）。Key 只存本机 tsov-settings.json，不上传。</div>
+          <div class="set-hint" data-i18n>支持任意兼容的模型接口。密钥只存本机设置文件，不上传。</div>
           <div class="set-row">
             <button id="set-llm-test" title="用当前填写的参数发一个微型请求验证连通（不保存）" data-i18n-title data-i18n>测试连接</button>
-            <button id="set-llm-save" title="保存到本机设置档（地址/模型留空=回默认；Key 留空=不改动）" data-i18n-title data-i18n>保存</button>
-            <button id="set-llm-clear" title="清除设置档里的 Key（环境变量/.env 的仍生效）" data-i18n-title data-i18n>清除 Key</button>
+            <button id="set-llm-save" title="保存到本机设置（地址或模型留空=回到默认；密钥留空=不改动）" data-i18n-title data-i18n>保存</button>
+            <button id="set-llm-clear" title="清除本机设置里的密钥（环境变量里的仍生效）" data-i18n-title data-i18n>清除密钥</button>
           </div>
           <div class="set-hint" id="set-llm-status"></div>
         </div>
@@ -177,10 +177,10 @@
   <aside id="tracks-panel">
     <div class="panel-head">
       <span class="panel-title" data-i18n>轨道</span>
-      <div class="row-h-group" title="总谱行高档位 S/M/L 与纵向适配" data-i18n-title>
-        <button class="row-h-btn" data-rowh="S" title="紧凑行高 (28px)" data-i18n-title>S</button>
-        <button class="row-h-btn active" data-rowh="M" title="标准行高 (46px)" data-i18n-title>M</button>
-        <button class="row-h-btn" data-rowh="L" title="展开行高 (72px)" data-i18n-title>L</button>
+      <div class="row-h-group" title="总谱行高档位（小/中/大）与纵向适配" data-i18n-title>
+        <button class="row-h-btn" data-rowh="S" title="紧凑行高（28 像素）" data-i18n-title>小</button>
+        <button class="row-h-btn active" data-rowh="M" title="标准行高（46 像素）" data-i18n-title>中</button>
+        <button class="row-h-btn" data-rowh="L" title="展开行高（72 像素）" data-i18n-title>大</button>
         <button id="btn-row-fit" class="row-h-btn" title="纵向适配全部轨道" aria-label="纵向适配全部轨道" data-i18n-title><svg class="ic" aria-hidden="true"><use href="icons.svg#maximize-2"/></svg></button>
       </div>
       <button id="btn-fold-tracks" class="fold-btn" title="收起面板（收成窄边条）" aria-label="收起面板（收成窄边条）" data-i18n-title><svg class="ic" aria-hidden="true"><use href="icons.svg#panel-left-close"/></svg></button>
@@ -195,7 +195,7 @@
 
   <section id="roll-wrap">
     <div id="stage-head" hidden>
-      <button id="btn-back-lanes" title="返回总谱预览（Esc）" data-i18n-title><svg class="ic" aria-hidden="true"><use href="icons.svg#arrow-left"/></svg><span class="btn-txt" data-i18n>总谱</span></button>
+      <button id="btn-back-lanes" title="返回总谱预览（退出键）" data-i18n-title><svg class="ic" aria-hidden="true"><use href="icons.svg#arrow-left"/></svg><span class="btn-txt" data-i18n>总谱</span></button>
       <span class="sb-chip"><span id="single-chip" class="track-chip"></span><b id="single-name">—</b></span>
       <span class="muted small" id="single-info"></span>
       <select id="split-partner-sel" title="选择副区对照轨或清除副区" data-i18n-title></select>
@@ -203,23 +203,23 @@
       <div id="tools-bar" class="stage-tools" hidden>
         <button class="tool-btn" data-tool="smart" title="智能指针：选择 / 拖动 / 手绘" data-i18n-title><svg class="ic" aria-hidden="true"><use href="icons.svg#mouse-pointer-2"/></svg><span class="btn-txt" data-i18n>智能</span></button>
         <button class="tool-btn" data-tool="range" title="范围：框选音符（循环区间 = 标尺右键拖动）" data-i18n-title><svg class="ic" aria-hidden="true"><use href="icons.svg#box-select"/></svg><span class="btn-txt" data-i18n>范围</span></button>
-        <button class="tool-btn" data-tool="scissors" title="剪刀：点击音符切分（按住 Alt 临时切换）" data-i18n-title><svg class="ic" aria-hidden="true"><use href="icons.svg#scissors"/></svg><span class="btn-txt" data-i18n>剪刀</span></button>
-        <button class="tool-btn" data-tool="glue" title="胶水：与后邻同音高合并（gap ≤ 0.5s）" data-i18n-title><svg class="ic" aria-hidden="true"><use href="icons.svg#link-2"/></svg><span class="btn-txt" data-i18n>胶水</span></button>
+        <button class="tool-btn" data-tool="scissors" title="剪刀：点击音符切分（按住换挡键临时切换）" data-i18n-title><svg class="ic" aria-hidden="true"><use href="icons.svg#scissors"/></svg><span class="btn-txt" data-i18n>剪刀</span></button>
+        <button class="tool-btn" data-tool="glue" title="胶水：与后邻同音高合并（间隔 ≤ 0.5 秒）" data-i18n-title><svg class="ic" aria-hidden="true"><use href="icons.svg#link-2"/></svg><span class="btn-txt" data-i18n>胶水</span></button>
         <button class="tool-btn" data-tool="eraser" title="橡皮：拖刷删除（划过即删，可撤销）" data-i18n-title><svg class="ic" aria-hidden="true"><use href="icons.svg#eraser"/></svg><span class="btn-txt" data-i18n>橡皮</span></button>
         <span class="tl-sep"></span>
         <label class="tl-ck" title="写谱吸附：新建 / 移动 / 微推按网格对齐" data-i18n-title data-i18n><input type="checkbox" id="tl-snap"> 吸附</label>
-        <select id="tl-grid" title="网格：吸附 / 微推步进 / 量化共用（1/4 · 1/8 · 1/16 · 三连 8T/16T）" data-i18n-title>
-          <option value="4">1/4</option>
-          <option value="8">1/8</option>
-          <option value="16" selected>1/16</option>
-          <option value="8T" data-i18n>1/8T 三连</option>
-          <option value="16T" data-i18n>1/16T 三连</option>
+        <select id="tl-grid" title="网格：吸附 / 微推步进 / 量化共用（四分 · 八分 · 十六分 · 八分三连 · 十六分三连）" data-i18n-title>
+          <option value="4">四分音符</option>
+          <option value="8">八分音符</option>
+          <option value="16" selected>十六分音符</option>
+          <option value="8T" data-i18n>八分三连音</option>
+          <option value="16T" data-i18n>十六分三连音</option>
         </select>
-        <label class="tl-ck" title="Swing：量化到后半格的音符再顺延 0~100% 半格" data-i18n-title>Swing <input id="tl-swing" type="number" min="0" max="100" step="5" value="0">%</label>
-        <button id="tl-quant" title="量化：选区（无选中 = 整轨）对齐网格 + Swing" data-i18n-title data-i18n>量化选区</button>
+        <label class="tl-ck" title="摇摆：量化到后半格的音符再顺延 0~100% 半格" data-i18n-title>摇摆 <input id="tl-swing" type="number" min="0" max="100" step="5" value="0">%</label>
+        <button id="tl-quant" title="量化：选区（无选中 = 整轨）对齐网格 + 摇摆" data-i18n-title data-i18n>量化选区</button>
         <span class="tl-sep"></span>
-        <label class="tl-ck" title="自动化 lane（单轨视图底部子道）：点=加点 ｜ 拖=移动 ｜ 双击/右键点=删除" data-i18n-title data-i18n><input type="checkbox" id="tl-auto"> 自动化</label>
-        <select id="tl-auto-param" title="自动化参数：音量（0~200%）/ 声像（L~R）" data-i18n-title>
+        <label class="tl-ck" title="自动化道（单轨视图底部子道）：点=加点 ｜ 拖=移动 ｜ 双击/右键点=删除" data-i18n-title data-i18n><input type="checkbox" id="tl-auto"> 自动化</label>
+        <select id="tl-auto-param" title="自动化参数：音量（0~200%）/ 声像（左~右）" data-i18n-title>
           <option value="volume" selected data-i18n>音量</option>
           <option value="pan" data-i18n>声像</option>
         </select>
@@ -228,20 +228,20 @@
     <canvas id="ruler" title="标尺：单击 / 拖动 = 定位播放起点 ｜ 右键拖动 = 划循环区间（右键双击区间清除）" data-i18n-title></canvas>
     <canvas id="markers" title="乐段（段道）：拖动空白新建 ｜ 拖动段移动 / 边缘拉伸 ｜ 双击跳转 ｜ 右键菜单" data-i18n-title></canvas>
     <div id="stage-body">
-      <canvas id="lanes" title="总谱预览：单击选中 / Ctrl 多选 / 双击进入单轨写谱" data-i18n-title></canvas>
+      <canvas id="lanes" title="总谱预览：单击选中 / 按住控制键多选 / 双击进入单轨写谱" data-i18n-title></canvas>
       <canvas id="roll" hidden></canvas>
       <div id="stage-playhead" class="stage-playhead" hidden aria-hidden="true"></div>
-      <div id="autolanes" hidden title="自动化道（v0.2 批C：音量/声像可双道堆叠）：点=加点 ｜ 拖=移动 ｜ 双击/右键点=删除（每笔一个命令、可撤销）" data-i18n-title></div>
+      <div id="autolanes" hidden title="自动化道（音量/声像可双道堆叠）：点=加点 ｜ 拖=移动 ｜ 双击/右键点=删除（每笔一个命令、可撤销）" data-i18n-title></div>
       <div id="empty-hero" class="empty-hero" hidden>
         <div class="hero-card">
           <h1 class="hero-title" data-i18n>哼一段，得到可编辑的完整工程</h1>
-          <p class="hero-trust" data-i18n>音频与工程全部留在本地，仅在对话时向你配置的 LLM 发送摘要</p>
+          <p class="hero-trust" data-i18n>音频与工程全部留在本地，仅在对话时向你配置的大模型发送摘要</p>
           <div class="hero-primary">
             <button id="hero-hum" class="hero-cta primary" type="button" data-i18n>哼一段</button>
             <button id="hero-demo" class="hero-cta" type="button" data-i18n>新建示例工程</button>
           </div>
           <div class="hero-secondary">
-            <button id="hero-import-midi" type="button" data-i18n>导入 MIDI</button>
+            <button id="hero-import-midi" type="button" data-i18n>导入乐谱</button>
             <button id="hero-import-audio" type="button" data-i18n>导入音频</button>
             <button id="hero-decompose" type="button" data-i18n>成品歌拆解</button>
             <button id="hero-audio-check" type="button" data-i18n>音频自检</button>
@@ -257,7 +257,7 @@
         <button data-op="vel-" title="力度 -0.1" data-i18n-title data-i18n>力度 −</button>
         <button data-op="vel+" title="力度 +0.1" data-i18n-title data-i18n>力度 +</button>
         <button data-op="delete" title="删除选中音（按索引降序执行）" data-i18n-title><svg class="ic" aria-hidden="true"><use href="icons.svg#trash-2"/></svg><span class="btn-txt" data-i18n>删除</span></button>
-        <button id="ref-drag" draggable="true" title="拖入对话栏 = 把当前选区作为「对象引用」（音符），随下条消息发送给 agent" data-i18n-title data-i18n>⇱ 拖入对话</button>
+        <button id="ref-drag" draggable="true" title="拖入对话栏 = 把当前选区作为「对象引用」（音符），随下条消息发送给智能体" data-i18n-title data-i18n>⇱ 拖入对话</button>
         <label id="ann-mode-wrap" title="标注模式：选区操作先挂起为「人工标注」，随下条对话发送" data-i18n-title data-i18n>
           <input type="checkbox" id="ann-mode"> 标注模式
         </label>
@@ -268,9 +268,9 @@
 
   <div id="rail-chat" class="rail right" title="展开对话面板" data-i18n-title><svg class="ic" aria-hidden="true"><use href="icons.svg#message-square-plus"/></svg><span data-i18n>对话</span></div>
   <aside id="chat-panel">
-    <div id="chat-resize" title="拖动调整对话栏宽度；双击恢复默认（360px）" data-i18n-title></div>
+    <div id="chat-resize" title="拖动调整对话栏宽度；双击恢复默认（360 像素）" data-i18n-title></div>
     <div id="chat-head">
-      <div id="sp-tabs" title="右栏视图：对话 / 步骤 / 历史 / 检查器（选择记忆到 localStorage）" data-i18n-title>
+      <div id="sp-tabs" title="右栏视图：对话 / 步骤 / 历史 / 检查器（记住上次选择）" data-i18n-title>
         <button class="sp-tab active" data-view="chat" data-i18n>对话</button>
         <button class="sp-tab" data-view="steps" data-i18n>步骤<span id="sp-badge" class="sp-badge" hidden>0</span></button>
         <button class="sp-tab" data-view="history" data-i18n>历史</button>
@@ -278,14 +278,14 @@
       </div>
       <div id="chat-head-btns">
         <button id="btn-fold-chat" class="fold-btn" title="收起面板（收成窄边条）" aria-label="收起面板（收成窄边条）" data-i18n-title><svg class="ic" aria-hidden="true"><use href="icons.svg#panel-right-close"/></svg></button>
-        <button id="btn-new-session" title="结束当前对话线程；下一轮起新会话（历史 JSONL 保留）" data-i18n-title><svg class="ic" aria-hidden="true"><use href="icons.svg#message-square-plus"/></svg><span class="btn-txt" data-i18n>新会话</span></button>
+        <button id="btn-new-session" title="结束当前对话线程；下一轮起新会话（历史记录保留）" data-i18n-title><svg class="ic" aria-hidden="true"><use href="icons.svg#message-square-plus"/></svg><span class="btn-txt" data-i18n>新会话</span></button>
         <button id="btn-import-session" title="会话面板：列表 / 续接 / 改名 / 删除（服务重启自动续接）" data-i18n-title><svg class="ic" aria-hidden="true"><use href="icons.svg#history"/></svg><span class="btn-txt" data-i18n>会话</span></button>
-        <button id="btn-stop-agent" title="停止当前 agent 会话（已落盘修改保留）" hidden data-i18n-title><svg class="ic" aria-hidden="true"><use href="icons.svg#square"/></svg><span class="btn-txt" data-i18n>停止</span></button>
-        <label id="live-render-toggle" title="跟随重渲：agent 每步采用后自动重渲试听（默认关）" data-i18n-title data-i18n><input type="checkbox" id="chk-live-render"> 边跑边听</label>
+        <button id="btn-stop-agent" title="停止当前智能体会话（已保存的修改保留）" hidden data-i18n-title><svg class="ic" aria-hidden="true"><use href="icons.svg#square"/></svg><span class="btn-txt" data-i18n>停止</span></button>
+        <label id="live-render-toggle" title="跟随重渲：智能体每步采用后自动重渲试听（默认关）" data-i18n-title data-i18n><input type="checkbox" id="chk-live-render"> 边跑边听</label>
       </div>
     </div>
     <div id="import-row" hidden>
-      <select id="import-select" title="选择会话：续接 = 接着聊（同一 JSONL）" data-i18n-title></select>
+      <select id="import-select" title="选择会话：续接 = 接着聊（同一会话）" data-i18n-title></select>
       <button id="btn-import-confirm" title="续接所选会话" data-i18n-title data-i18n>载入</button>
       <button id="btn-import-rename" data-i18n>改名</button>
       <button id="btn-import-delete" data-i18n>删除</button>
@@ -295,7 +295,7 @@
     </div>
     <div id="chat-session-bar" hidden title="当前会话：点击打开会话面板" data-i18n-title><span class="csb-dot">●</span> <span id="csb-title"></span><span id="csb-meta"></span></div>
     <details id="eng-ctx">
-      <summary data-i18n>工程上下文（agents.md）</summary>
+      <summary data-i18n>工程上下文（智能体说明）</summary>
       <div id="eng-ctx-body"></div>
     </details>
     <div id="chat-log"></div>
@@ -304,7 +304,7 @@
       <div class="hist-actions">
         <button id="btn-undo-round" title="撤销一步（快照窗口；用户 20 步 / 对话 5 轮内，零新版本）" data-i18n-title data-i18n>撤销一步</button>
         <button id="btn-fav-now" title="收藏当前版本 ★" data-i18n-title data-i18n>收藏 ★</button>
-        <button id="btn-clear-diff" title="清除三色 diff 叠层" data-i18n-title data-i18n>清除 diff</button>
+        <button id="btn-clear-diff" title="清除三色差异叠层" data-i18n-title data-i18n>清除差异对比</button>
       </div>
       <div class="hist-row">
         <span class="mi-label" data-i18n>对比版本</span>
@@ -312,8 +312,8 @@
         <span id="cmp-head" class="muted small"></span>
       </div>
       <div class="hist-row">
-        <select id="rollback-select" title="选择恢复点：最近窗口（快照）/ 收藏（git）/ 全部 git 版本" data-i18n-title></select>
-        <button id="btn-rollback" title="恢复：窗口段=快照恢复（零新版本）；收藏/git 段=检出该版本" data-i18n-title data-i18n>恢复/回滚</button>
+        <select id="rollback-select" title="选择恢复点：最近窗口（快照）/ 收藏（版本标记）/ 全部版本库版本" data-i18n-title></select>
+        <button id="btn-rollback" title="恢复：窗口段=快照恢复（不产生新版本）；收藏或版本库段=检出该版本" data-i18n-title data-i18n>恢复/回滚</button>
       </div>
       <div id="history-list" class="hist-list"></div>
     </div>
@@ -322,14 +322,14 @@
       <div id="segments-info" class="muted small" data-i18n>（无）</div>
       <div class="panel-title" data-i18n>工程</div>
       <div id="meta-info" class="muted small" data-i18n>（未打开）</div>
-      <div class="panel-title" data-i18n>书签<span class="muted small" id="bm-hint" data-i18n>（M 建旗 · Shift+M 项目 · 段道拖建段）</span></div>
+      <div class="panel-title" data-i18n>书签<span class="muted small" id="bm-hint" data-i18n>（按 M 键建旗 · 上档键加 M 键建项目旗 · 在段道拖动建段）</span></div>
       <div id="bm-list" class="muted small bm-list" data-i18n>（未打开）</div>
     </div>
     <div id="chat-chips">
       <button class="chip" data-chip="analyze" title="只读：事实包（结构/电平/逐段/频谱/目标），结果进对话、不出卡不进流" data-i18n-title data-i18n>＋ 分析电平</button>
-      <button class="chip" data-chip="suggest" title="POST /tune/suggest（默认口径）→ 步骤流调参卡（待处置）" data-i18n-title data-i18n>＋ 调参建议</button>
-      <button class="chip" data-chip="arrange" title="POST /arrange/generate（默认包/标准档）→ 步骤流配器卡（待处置）" data-i18n-title data-i18n>＋ 配器初稿</button>
-      <button class="chip" data-chip="chain" title="聚焦 dock「链」页签（跑链有入参选择，保持在链面板内发起）" data-i18n-title data-i18n>＋ 跑处理链</button>
+      <button class="chip" data-chip="suggest" title="一键分析混音并给出调参建议 → 步骤流调参卡（待处置）" data-i18n-title data-i18n>＋ 调参建议</button>
+      <button class="chip" data-chip="arrange" title="按默认风格包生成配器初稿 → 步骤流配器卡（待处置）" data-i18n-title data-i18n>＋ 配器初稿</button>
+      <button class="chip" data-chip="chain" title="聚焦底部「链」页签（跑链有入参选择，保持在链面板内发起）" data-i18n-title data-i18n>＋ 跑处理链</button>
     </div>
     <div id="ann-queue" hidden>
       <span class="muted small" data-i18n>待发送标注：</span>
@@ -344,7 +344,7 @@
       <div id="ref-queue-list"></div>
     </div>
     <div id="chat-input-row">
-      <textarea id="chat-input" rows="1" placeholder="对乐谱说点什么…（Enter 发送）" data-i18n-placeholder></textarea>
+      <textarea id="chat-input" rows="1" placeholder="对乐谱说点什么…（回车键发送）" data-i18n-placeholder></textarea>
       <button id="btn-send" data-i18n>发送</button>
     </div>
   </aside>
@@ -361,7 +361,7 @@
     <button class="dock-tab" data-pane="chain" data-i18n>链</button>
     <span class="dh-spacer"></span>
     <span class="dh-hint" id="dock-hint"></span>
-    <button id="dock-fold" class="dock-fold-btn" title="折叠/展开（记忆到 localStorage）" data-i18n-title data-i18n>▾ 收起</button>
+    <button id="dock-fold" class="dock-fold-btn" title="折叠/展开（记住上次选择）" data-i18n-title data-i18n>▾ 收起</button>
   </div>
   <div id="dock-body">
     <div class="dock-pane active" id="dock-chan"></div>
@@ -377,21 +377,21 @@
   <div class="dlg">
     <div class="dlg-hd" data-i18n>导出</div>
     <div class="dlg-body">
-      <label class="ck" data-i18n><input type="checkbox" id="ex-mix" checked> 混音 master（mix.wav）</label>
-      <label class="ck" data-i18n><input type="checkbox" id="ex-stems" checked> 每轨 stems（stems/&lt;轨&gt;.wav）</label>
-      <label class="ck" data-i18n><input type="checkbox" id="ex-buses"> 总线 stems（buses/，工程有总线时）</label>
-      <label class="ck" data-i18n><input type="checkbox" id="ex-midi" checked> MIDI Type1（多轨 .mid）</label>
-      <label class="ck" data-i18n><input type="checkbox" id="ex-midi-stems"> 每轨 MIDI（midi-stems/）</label>
+      <label class="ck" data-i18n><input type="checkbox" id="ex-mix" checked> 成品混音（单个音频文件）</label>
+      <label class="ck" data-i18n><input type="checkbox" id="ex-stems" checked> 每轨分轨（每轨一个音频文件）</label>
+      <label class="ck" data-i18n><input type="checkbox" id="ex-buses"> 总线分轨（每条总线一个音频文件）</label>
+      <label class="ck" data-i18n><input type="checkbox" id="ex-midi" checked> 多轨乐谱（所有轨合为一个文件）</label>
+      <label class="ck" data-i18n><input type="checkbox" id="ex-midi-stems"> 每轨乐谱（每轨一个文件）</label>
       <div class="dlg-row"><label for="ex-depth" data-i18n>位深</label>
         <select id="ex-depth">
-          <option value="16" data-i18n>16-bit（默认 · PCM_16）</option>
-          <option value="24">24-bit（PCM_24）</option>
-          <option value="32f">32-bit float（FLOAT）</option>
+          <option value="16" data-i18n>16 位（默认）</option>
+          <option value="24">24 位</option>
+          <option value="32f">32 位浮点</option>
         </select>
       </div>
       <label class="ck" data-i18n><input type="checkbox" id="ex-range" disabled> 仅导出选段（循环区间）<span id="ex-range-hint" class="muted small"></span></label>
       <label class="ck" data-i18n><input type="checkbox" id="ex-force"> 强制导出（跳过插件静音拦截）</label>
-      <div class="dlg-hint" data-i18n>产物目录：<code data-i18n>output/&lt;工程&gt;/exports/&lt;时间戳&gt;/</code>（wav/mid 不入库）</div>
+      <div class="dlg-hint" data-i18n>产物目录：工程文件夹下的导出文件夹（按时间戳命名；音频与乐谱文件不入版本库）</div>
       <div id="ex-result" class="dlg-result" hidden></div>
     </div>
     <div class="dlg-ft">
@@ -405,7 +405,7 @@
   <div class="dlg">
     <div class="dlg-hd" data-i18n>删除工程</div>
     <div class="dlg-body">
-      <div data-i18n>将把工程 <b id="del-name">—</b> 移入 <code>output/.trash/</code>：从列表移除，文件完整保留（可手动找回）。</div>
+      <div data-i18n>将把工程 <b id="del-name">—</b> 移入回收站：从列表移除，文件完整保留（可手动找回）。</div>
       <div class="dlg-hint" data-i18n>二次确认 · 安全删（非物理删除）· 打开中的工程会被安全关闭。</div>
       <div id="del-result" class="dlg-result" hidden></div>
     </div>
@@ -428,7 +428,7 @@
   <div class="dlg">
     <div class="dlg-hd" data-i18n>收藏版本</div>
     <div class="dlg-body">
-      <div class="dlg-hint" data-i18n>收藏 = 工程 git tag（永久保留，不随日常提交清理）</div>
+      <div class="dlg-hint" data-i18n>收藏 = 工程版本标记（永久保留，不随日常提交清理）</div>
       <div id="fav-list" class="fav-list"></div>
     </div>
     <div class="dlg-ft">
@@ -444,10 +444,10 @@
   <span id="status-summary" class="muted" data-i18n>未打开工程</span>
   <span id="status-diff"></span>
   <span id="status-error" class="error"></span>
-  <span id="meter" class="meter" title="实时立体声电平（sidecar）：L/R 峰值 + 峰值保持 + CLIP" data-i18n-title>
+  <span id="meter" class="meter" title="实时立体声电平（后台音频引擎）：左/右声道峰值 + 峰值保持 + 过载" data-i18n-title>
     <span class="mt"><i id="mt-l"></i><b id="mt-lh"></b></span>
     <span class="mt"><i id="mt-r"></i><b id="mt-rh"></b></span>
-    <span id="mt-clip" class="mclip" hidden>CLIP</span>
+    <span id="mt-clip" class="mclip" hidden>过载</span>
   </span>
   <span id="status-chips" class="muted small"></span>
 </footer>

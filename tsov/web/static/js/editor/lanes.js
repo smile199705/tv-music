@@ -529,7 +529,7 @@ export function init(el, opts) {
     if (fl) {
       const tp = ensureTip();
       tp.textContent = (fl.b.scope === 'folder' ? '📁 ' : '') + (fl.b.label || t('（未命名）')) +
-        ' @ ' + fl.b.start.toFixed(2) + t('s ｜ 单击跳转');
+        ' @ ' + fl.b.start.toFixed(2) + t(' 秒 ｜ 单击跳转');
       tp.style.display = 'block';
       tp.style.left = (e.clientX + 12) + 'px';
       tp.style.top = (e.clientY + 14) + 'px';

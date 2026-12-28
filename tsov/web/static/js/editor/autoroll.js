@@ -14,7 +14,7 @@ import { createLane } from './lane_render.js';
 /* 历史画布内标签（与既有视觉一字不差）；其他道走注册表标签/范围。 */
 const DEFS = {
   volume: { title: t('音量(0~200%)'), bottomTag: '0%' },
-  pan:    { title: t('声像(L~R)'),    bottomTag: 'L' },
+  pan:    { title: t('声像（左~右）'),    bottomTag: 'L' },
 };
 
 let host = null;

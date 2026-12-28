@@ -411,7 +411,7 @@ async function refreshHistoryList() {
   } catch (e) { /* 忽略 */ }
   for (const line of (store.gitLog || [])) {
     const parts = line.split(' ');
-    rows.push({ kind: 'git', rev: parts[0], label: line, meta: t('git 版本') });
+    rows.push({ kind: 'git', rev: parts[0], label: line, meta: t('版本库版本') });
   }
   if (!rows.length) {
     histListEl.appendChild(el('div', 'step-empty', t('（暂无历史版本）')));

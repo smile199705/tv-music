@@ -98,7 +98,7 @@ function getStaleFreezeNotice() {
     if (!tr || !tr.freeze) return;
     const st = statuses[String(ti)];
     if (st && st !== 'frozen') {
-      items.push({ index: ti, name: tr.name || ('track ' + ti), state: st });
+      items.push({ index: ti, name: tr.name || (t('轨道 ') + ti), state: st });
     }
   });
   if (!items.length) return null;
@@ -223,7 +223,7 @@ function render() {
       const row = document.createElement('div');
       row.className = 'warn-row';
       row.textContent = t('「{name}」{plugin}：有音符但无输出（{n} 音符）', {
-        name: w.name || ('track ' + w.track),
+        name: w.name || (t('轨道 ') + w.track),
         plugin: w.plugin_name || w.plugin || '',
         n: w.notes_count || 0,
       });

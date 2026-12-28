@@ -112,7 +112,7 @@ export function updatePartDrag(e) {
   } else {
     d.preview = d.base.map((p, i) => (i === d.idx ? part : p));
   }
-  /* 跨轨移动：鼠标纵向进入另一条 MIDI 轨 */
+  /* 跨轨移动：鼠标纵向进入另一条 乐谱轨 */
   d.targetTi = null;
   d.targetPreview = null;
   if (d.mode === 'move' && !d.alt && typeof d.laneResolver === 'function') {

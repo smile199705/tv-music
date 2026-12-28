@@ -203,7 +203,7 @@ def _stream_once(bus, project: str, session_id: str, messages: list[dict],
 
     api_key = resolve_api_key()
     if not api_key:
-        raise RuntimeError("缺少 LLM key（TSOV_LLM_API_KEY / DEEPSEEK_API_KEY，agent 会话无法启动）——可在 WebUI ⚙ 设置 → 对话 / LLM 里填写")
+        raise RuntimeError("缺少大模型密钥（环境变量里未找到），智能体会话无法启动——可在网页右上角 ⚙ 设置 → 对话 / 大模型 里填写")
 
     payload = {"model": resolve_model(), "messages": messages, "temperature": 0.2, "stream": True}
     if tools:

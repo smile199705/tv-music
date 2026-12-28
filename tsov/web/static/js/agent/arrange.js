@@ -22,7 +22,7 @@ const STRENGTHS = [
   ['standard', t('强度·标准')],
   ['full', t('强度·满')],
 ];
-const SR_TEXT = { default: t('默认策略'), mixed: t('LLM+默认'), llm: t('LLM 决策') };
+const SR_TEXT = { default: t('默认策略'), mixed: t('大模型+默认'), llm: t('大模型决策') };
 
 function el(tag, cls, text) {
   const d = document.createElement(tag);
@@ -191,7 +191,7 @@ function firstReason(batch, role) {
   const rs = (batch.plan && batch.plan.roles && batch.plan.roles[role]) || {};
   for (const k of Object.keys(rs)) {
     const r = rs[k] && rs[k].reason;
-    if (r && r !== 'LLM 选择') return r;   /* 批H：对比后端下发值（decide.py 占位串），不翻 */
+    if (r && r !== '大模型选择') return r;   /* 批H：对比后端下发值（decide.py 占位串），不翻 */
   }
   return '';
 }
@@ -201,8 +201,8 @@ export function renderArrangeBlock() {
   const wrap = el('div', 'tune-wrap arr-wrap');
 
   const head = el('div', 'stg-head');
-  head.appendChild(el('span', 'stg-title-main', t('AI 配器')));
-  head.appendChild(el('span', 'stg-sub', t('AI 出初稿 → 试听 → 进工程；不满意可带意见重生成')));
+  head.appendChild(el('span', 'stg-title-main', t('智能配器')));
+  head.appendChild(el('span', 'stg-sub', t('智能出初稿 → 试听 → 进工程；不满意可带意见重生成')));
 
   const sel = document.createElement('select');
   sel.className = 'tune-pack';
@@ -243,7 +243,7 @@ export function renderArrangeBlock() {
   head.appendChild(bg);
   if (a.busy) {
     head.appendChild(el('span', 'tune-busy',
-      a.busy === 'generate' ? t('生成中…（LLM 决策 + 机械展开）')
+      a.busy === 'generate' ? t('生成中…（大模型决策 + 自动展开）')
         : a.busy === 'preview' ? t('试听渲染中…') : t('进工程中…（命令层事务）')));
   }
   wrap.appendChild(head);

@@ -1,6 +1,7 @@
 /* main.js —— 启动：加载工程列表 → 打开工程 → 挂各模块（模块间只经 api/state/events 交互） */
 
 import { t, initI18n, getLang, setLang } from './i18n.js';
+import { programLabel } from './labels.js';
 import { api } from './api.js';
 import { initLocationShortcuts } from './location-shortcuts.js';
 import { bus, connectEvents } from './events.js';
@@ -175,7 +176,7 @@ async function syncLiveSettings(project = store.project) {
     const outSel = $('set-out');
     if (outSel) {
       outSel.value = deviceMode;
-      /* 非 Windows（macOS CoreAudio 等）没有 WASAPI 独占模式：隐藏输出模式行与独占提示，
+      /* 非 Windows（macOS CoreAudio 等）没有 独占模式：隐藏输出模式行与独占提示，
          共享项改名为「系统默认输出」，其余平台维持原样。 */
       const exclusiveSupported = !(status && status.exclusive_supported === false);
       const outRow = outSel.closest('.set-row');
@@ -277,7 +278,7 @@ async function openProject(name) {
 async function newProject() {
   const name = await askDialog({
     title: t('新建工程'),
-    label: t('新工程名（将创建 output/<name>/ 并 git init）：'),
+    label: t('新工程名（将创建工程文件夹并初始化版本库）：'),
     value: '',
   });
   if (!name || !name.trim()) return;
@@ -308,7 +309,7 @@ async function showImportRow() {
     if (!cands.length) {
       const opt = document.createElement('option');
       opt.value = '';
-      opt.textContent = t('（output/ 下没有可导入的 score json——可手动填路径）');
+      opt.textContent = t('（输出文件夹里没有可导入的乐谱文件——可手动填写路径）');
       sel.appendChild(opt);
       return;
     }
@@ -326,7 +327,7 @@ async function showImportRow() {
 async function doImportProject() {
   const source = $('import-project-path').value.trim() || $('import-project-select').value;
   const name = $('import-project-name').value.trim();
-  if (!source) { setError(t('先选候选，或填 output/ 内的 json 路径')); return; }
+  if (!source) { setError(t('先选候选，或填写输出文件夹内的乐谱文件路径')); return; }
   try {
     const r = await api.importProject(source, name || null);
     $('import-project-row').hidden = true;
@@ -341,7 +342,7 @@ async function renameProject() {
   const cur = (store.score && store.score.title) || store.project;
   const title = await askDialog({
     title: t('重命名工程'),
-    label: t('新的工程显示名（score 标题，一个 commit，可撤销）：'),
+    label: t('新的工程显示名（每次改动生成一个版本，可撤销）：'),
     value: cur,
   });
   if (!title || !title.trim()) return;
@@ -382,7 +383,7 @@ async function pickFileSource(promptText, inputId) {
 
 async function openAudioImport() {
   if (!store.project) { setError(t('先打开一个工程')); return; }
-  const src = await pickFileSource(t('本机音频路径（留空则打开文件选择框；支持 wav/mp3/flac/m4a/ogg…）：'), 'audio-file-input');
+  const src = await pickFileSource(t('本机音频文件路径（留空则打开文件选择框；支持常见音频格式）：'), 'audio-file-input');
   if (!src) return;
   if (src.path) importAudioByPath(src.path); else importAudioFile(src.file);
 }
@@ -424,7 +425,7 @@ async function attachAudio(info, fallbackName, track, at) {
 
 async function openMidiImport() {
   if (!store.project) { setError(t('先打开一个工程')); return; }
-  const src = await pickFileSource(t('本机 MIDI 路径（留空则打开文件选择框；支持 .mid/.midi）：'), 'midi-file-input');
+  const src = await pickFileSource(t('本机乐谱文件路径（留空则打开文件选择框）：'), 'midi-file-input');
   if (!src) return;
   if (src.path) importMidiByPath(src.path); else importMidiFile(src.file);
 }
@@ -434,7 +435,7 @@ async function importMidiByPath(path) {
   try {
     const r = await api.importMidiPath(store.project, path);
     afterMidiImport(r);
-  } catch (e) { setError(t('MIDI 导入失败：') + e.message); }
+  } catch (e) { setError(t('乐谱导入失败：') + e.message); }
 }
 
 async function importMidiFile(file) {
@@ -442,12 +443,12 @@ async function importMidiFile(file) {
   try {
     const r = await api.importMidiUpload(store.project, file);
     afterMidiImport(r);
-  } catch (e) { setError(t('MIDI 导入失败：') + e.message); }
+  } catch (e) { setError(t('乐谱导入失败：') + e.message); }
 }
 
 function afterMidiImport(r) {
   const names = (r.tracks || []).join('、');
-  bus.dispatch('toast', t('已导入 MIDI：+') + r.added + t(' 轨 / ') + r.notes + t(' 音') +
+  bus.dispatch('toast', t('已导入乐谱：+') + r.added + t(' 轨 / ') + r.notes + t(' 音') +
     (names ? '（' + names + '）' : '') + (r.adopted ? t(' · 已采纳文件元数据') : '') +
     (r.skipped ? t(' · 跳过空轨 ') + r.skipped : ''));
 }
@@ -455,7 +456,7 @@ function afterMidiImport(r) {
 /* ---------------- 批E 段1（E1-6）：导入成品歌拆解（新工程流） ---------------- */
 
 async function importDecompose() {
-  const src = await pickFileSource(t('成品歌路径（留空则打开文件选择框；支持 wav/mp3/flac/m4a…）：'), 'audio-file-input');
+  const src = await pickFileSource(t('成品歌音频路径（留空则打开文件选择框；支持常见音频格式）：'), 'audio-file-input');
   if (!src) return;
   const base = String(src.label || t('拆解')).replace(/\.[^.]+$/, '');
   const name = await askDialog({
@@ -739,7 +740,7 @@ function boot() {
         });
         setOut.value = appliedMode;
         const modeText = appliedMode === 'exclusive'
-          ? t('WASAPI 独占模式')
+          ? t('独占模式')
           : t('系统共享模式');
         if (result && result.pending_restart) {
           toast(t('音频输出已切换为 {mode}（停止播放后生效）', { mode: modeText }));
@@ -831,7 +832,7 @@ function boot() {
   function renderSingleHead() {
     const ti = store.singleTrack;
     const tr = store.score && store.score.tracks[ti];
-    $('single-name').textContent = tr ? (tr.name || ('track ' + ti)) : '—';
+    $('single-name').textContent = tr ? (tr.name || (t('轨道 ') + ti)) : '—';
     $('single-chip').style.background = trackColorFor(tr, ti);
     const inst = (tr && tr.instrument) || {};
     let info = '';
@@ -850,16 +851,16 @@ function boot() {
       let pn;
       if (sp.kind === 'lane') {
         const ow = store.score.tracks[sp.ti];
-        pn = t('曲线：') + paramLabel(sp.param) + '@' + ((ow && ow.name) || ('track ' + sp.ti));
+        pn = t('曲线：') + paramLabel(sp.param) + '@' + ((ow && ow.name) || (t('轨道 ') + sp.ti));
       } else {
         const ov = store.score.tracks[sp.ti];
-        pn = (ov && ov.name) || ('track ' + sp.ti);
+        pn = (ov && ov.name) || (t('轨道 ') + sp.ti);
       }
       info += t(' ｜ 副区：') + pn;
     }
     if (tr && store.focus !== store.singleTrack && store.score.tracks[store.focus]) {
       const fk = store.score.tracks[store.focus];
-      info += t(' ｜ 编辑：') + (fk.name || ('track ' + store.focus));
+      info += t(' ｜ 编辑：') + (fk.name || (t('轨道 ') + store.focus));
     }
     $('single-info').textContent = info;
     /* v0.2 批C2：副区下拉 + 音轴切换钮（U2-6） */
@@ -874,7 +875,7 @@ function boot() {
         if (idx === ti) return;
         const o = document.createElement('option');
         o.value = String(idx);
-        o.textContent = t('副区：') + (tk.name || ('track ' + idx));
+        o.textContent = t('副区：') + (tk.name || (t('轨道 ') + idx));
         if (wantVal === String(idx)) o.selected = true;
         spSel.appendChild(o);
       });
@@ -969,7 +970,7 @@ function boot() {
     try {
       const r = await api.postBatch(store.project, t('书签'), [{ op: 'add_bookmark', track: 0, value: { scope, ref, kind: 'mark', start: tSec, label: '' } }], null);
       if (!r.applied) { setError(t('被拒：') + (r.errors || []).join('；')); return; }
-      toast(t('已建旗：') + label + ' @ ' + tSec + t('s（回车命名）'));
+      toast(t('已建旗：') + label + ' @ ' + tSec + t(' 秒（回车命名）'));
       const mr = $('markers').getBoundingClientRect();
       timeline.openRenameAt(len, mr.left + 120, Math.max(40, mr.top - 30));
     } catch (e) { setError(e.message); }
@@ -988,7 +989,7 @@ function boot() {
     const d = new Date(at * 1000);
     const z = (n) => String(n).padStart(2, '0');
     saveEl.textContent = t('已保存 ') + z(d.getHours()) + ':' + z(d.getMinutes()) + ':' + z(d.getSeconds());
-    saveEl.title = t('每次编辑即写盘（score.json）· 异常中断可用「版本/回滚」恢复');
+    saveEl.title = t('每次编辑即自动保存 · 异常中断可用「版本/回滚」恢复');
   }
   bus.on('state', renderSaved);
   bus.on('save_begin', () => { saveDirty += 1; renderSaved(); });
@@ -1018,7 +1019,7 @@ function boot() {
     try {
       await api.deleteProject(name);
       dlgDel.hidden = true;
-      toast(t('已删除「') + name + t('」→ .trash（可找回）'));
+      toast(t('已删除「') + name + t('」→ 回收站（可找回）'));
       await loadProjects(false);   /* 当前工程已不在列表 → 自动打开最近一个 */
       if (!store.projects.length) location.reload();   /* 一个不剩 → 冷启动空态 */
     } catch (e) {
@@ -1177,7 +1178,7 @@ function boot() {
       const files = r.files || [];
       $('ex-result').hidden = false;
       $('ex-result').textContent = t('✓ 已导出 ') + files.length + t(' 个文件 → ') + r.out_dir +
-        (r.range ? t('\n· 选段 ') + r.range[0] + ' – ' + r.range[1] + t(' s（音频产物）') : '') +
+        (r.range ? t('\n· 选段 ') + r.range[0] + ' – ' + r.range[1] + t(' 秒（音频产物）') : '') +
         t('\n· 位深 ') + (r.bit_depth || 'PCM_16') + '\n' +
         files.map((f) => '· ' + f).join('\n');
       toast(t('导出完成：') + files.length + t(' 个文件'));
@@ -1208,7 +1209,7 @@ function boot() {
     /* v0.2 批D（P15）：留空/取消 = 原行为（不带尾标） */
     try {
       const r = await api.favorite(store.project, label || null);
-      toast(t('已收藏 ') + r.tag + t('（git tag，可随时恢复）'));
+      toast(t('已收藏 ') + r.tag + t('（版本标记，可随时恢复）'));
     } catch (e) { setError(e.message); }
   }
   async function openFavDlg() {
@@ -1274,7 +1275,7 @@ function boot() {
     const edit = document.createElement('input');
     edit.className = 'fav-edit';
     edit.placeholder = t('新名（中英文/数字/-/_，≤32）');
-    edit.title = t('当前：fav/') + cur;
+    edit.title = t('当前：收藏/') + cur;
     edit.value = cur.split('-').slice(2).join('-').replace(/-(auto|time)$/, '');
     row.innerHTML = '';
     row.appendChild(edit);
@@ -1341,12 +1342,12 @@ function boot() {
   $('set-rt-apply-all').addEventListener('click', async () => {
     try {
       await api.setGlobalSettings(retentionPatch());
-      toast(t('已应用到全部工程（全局档 tsov-settings.json）'));
+      toast(t('已应用到全部工程（本机全局设置）'));
     } catch (e) { setError(e.message); }
   });
 
   /* ---- LLM 接入设置（E2）：⚙面板「对话 / LLM」——设置档 llm.* + 连通自检 ---- */
-  const LLM_SRC_TXT = { env: t('环境变量/.env'), file: t('设置界面'), dsh: t('dsh 凭据'), default: t('默认'), none: t('未配置') };
+  const LLM_SRC_TXT = { env: t('环境变量'), file: t('设置界面'), dsh: t('本机凭据'), default: t('默认'), none: t('未配置') };
   const LLM_CUSTOM = '__custom__';
   let llmPresets = [];
   function llmPresetText(p, key, keyEn) {
@@ -1379,7 +1380,7 @@ function boot() {
     const p = llmPresets.find((x) => x.id === sel.value);
     if (desc) {
       if (p) desc.textContent = '💡 ' + p.label + ' — ' + llmPresetText(p, 'desc', 'desc_en');
-      else desc.textContent = t('自定义模型：直接填写模型 ID（需与所填接口地址匹配）。');
+      else desc.textContent = t('自定义模型：直接填写模型标识（需与所填接口地址匹配）。');
     }
   }
   function llmSelectedModel() {
@@ -1405,7 +1406,7 @@ function boot() {
       }
       const kInp = $('set-llm-key');
       kInp.value = '';
-      kInp.placeholder = key.configured ? (t('已配置 ') + key.hint + t(' · 留空不改动')) : t('未配置（粘贴 API Key）');
+      kInp.placeholder = key.configured ? (t('已配置 ') + key.hint + t(' · 留空不改动')) : t('未配置（粘贴接口密钥）');
       const epInp = $('set-llm-endpoint');
       epInp.value = fl.endpoint || '';
       epInp.placeholder = t('默认：') + (def.endpoint || '');
@@ -1432,7 +1433,7 @@ function boot() {
     try {
       await api.setLlmSettings(body);
       $('set-llm-key').value = '';
-      toast(t('LLM 设置已保存（本机设置档）'));
+      toast(t('大模型设置已保存（本机设置）'));
       await loadLlmSet();
     } catch (e) { setError(e.message); }
   }
@@ -1440,7 +1441,7 @@ function boot() {
   $('set-llm-clear').addEventListener('click', async () => {
     try {
       await api.setLlmSettings({ clear_key: true });
-      toast(t('已清除设置档里的 Key'));
+      toast(t('已清除本机设置里的密钥'));
       await loadLlmSet();
     } catch (e) { setError(e.message); }
   });
@@ -1512,7 +1513,7 @@ function boot() {
       }
     } catch (e) { /* 忽略 */ }
     const g2 = document.createElement('optgroup');
-    g2.label = t('git 版本');
+    g2.label = t('版本库版本');
     (store.gitLog || []).forEach((line, i) => {
       const opt = document.createElement('option');
       opt.value = line.split(' ')[0];
@@ -1561,7 +1562,7 @@ function boot() {
     const sel = store.selection;
     if (!sel || !sel.indices.length) { selBar.hidden = true; return; }
     selBar.hidden = false;
-    $('sel-info').textContent = t('选区：') + (sel.track + 1) + t(' 轨 · ') + sel.indices.length + t(' 音（Ctrl+点 加减选）');
+    $('sel-info').textContent = t('选区：') + (sel.track + 1) + t(' 轨 · ') + sel.indices.length + t(' 音（按住控制键点选可加减选）');
   }
   bus.on('selection', refreshSelBar);
   bus.on('state', refreshSelBar);
@@ -1700,17 +1701,17 @@ function boot() {
     try {
       if (r.kind === 'track') {
         const tr = sc && sc.tracks[r.track];
-        return '🎵 ' + (tr ? (tr.name || ('track ' + r.track)) : ('track[' + r.track + ']'));
+        return '🎵 ' + (tr ? (tr.name || (t('轨道 ') + r.track)) : ((t('轨道 ') + r.track)));
       }
       if (r.kind === 'notes') {
         const tr = sc && sc.tracks[r.track];
-        return t('♪ 音符 ×') + ((r.indices || []).length) + (tr ? (' @' + (tr.name || ('track ' + r.track))) : '');
+        return t('♪ 音符 ×') + ((r.indices || []).length) + (tr ? (' @' + (tr.name || (t('轨道 ') + r.track))) : '');
       }
       if (r.kind === 'fx') {
         let host = '？';
         let fx = null;
         if (r.scope === 'track' && sc && sc.tracks[r.track]) {
-          host = sc.tracks[r.track].name || ('track ' + r.track);
+          host = sc.tracks[r.track].name || (t('轨道 ') + r.track);
           fx = (((sc.tracks[r.track].instrument || {}).effects) || [])[r.index];
         } else if (r.scope === 'bus' && sc && (sc.buses || []).some((b) => b.name === r.ref)) {
           host = r.ref;
@@ -1734,20 +1735,20 @@ function boot() {
         const tr = sc && sc.tracks[r.track];
         const prog = (tr && tr.instrument && tr.instrument.program) || '';
         const n = tr && tr.notes ? tr.notes.length : null;
-        return { icon: '🎵', title: (tr && tr.name) || ('track ' + r.track),
-                 sub: t('轨道 track[') + r.track + ']' + (n != null ? ' · ' + n + t(' 音符') : '') + (prog ? ' · ' + prog : '') };
+        return { icon: '🎵', title: (tr && tr.name) || (t('轨道 ') + r.track),
+                 sub: t('轨道 ') + r.track + (n != null ? ' · ' + n + t(' 音符') : '') + (prog ? ' · ' + programLabel(prog) : '') };
       }
       if (r.kind === 'notes') {
         const tr = sc && sc.tracks[r.track];
         const idx = r.indices || [];
         return { icon: '♪', title: t('音符 ×') + idx.length,
-                 sub: ((tr && tr.name) || ('track ' + r.track)) + ' · track[' + r.track + ']' };
+                 sub: ((tr && tr.name) || (t('轨道 ') + r.track)) + t(' · 轨道 ') + r.track };
       }
       if (r.kind === 'fx') {
         let host = '？';
         let fx = null;
         if (r.scope === 'track' && sc && sc.tracks[r.track]) {
-          host = sc.tracks[r.track].name || ('track ' + r.track);
+          host = sc.tracks[r.track].name || (t('轨道 ') + r.track);
           fx = (((sc.tracks[r.track].instrument || {}).effects) || [])[r.index];
         } else if (r.scope === 'bus' && sc && (sc.buses || []).some((b) => b.name === r.ref)) {
           host = r.ref;
@@ -1892,7 +1893,7 @@ function boot() {
     const el = $('bm-list');
     if (!store.score) { el.className = 'muted small bm-list'; el.textContent = t('（未打开）'); return; }
     const bms = bookmarks();
-    if (!bms.length) { el.className = 'muted small bm-list'; el.textContent = t('（无书签——M 建旗 / 段道拖建段）'); return; }
+    if (!bms.length) { el.className = 'muted small bm-list'; el.textContent = t('（无书签——按 M 键建旗 / 在段道拖动建段）'); return; }
     el.className = 'bm-list';
     el.innerHTML = '';
 

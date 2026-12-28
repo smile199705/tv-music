@@ -111,7 +111,7 @@ def register(app):
     @app.post("/api/projects/{name}/workbench")
     def workbench(name: str, body: dict):
         if body.pop("root", None) != os.path.normcase(str(state.project_root(name).resolve())):
-            raise HTTPException(409, "MCP 与工作台工程目录不匹配")
+            raise HTTPException(409, "外部智能体接口与工作台的工程目录不一致")
         if not state.project_exists(name):
             raise HTTPException(404, "工程不存在")
         try:

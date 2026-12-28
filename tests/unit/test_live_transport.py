@@ -440,7 +440,7 @@ def test_manifest_rejects_vst2_with_clear_hint(tmp_path):
         ]),
         tmp_path,
     )
-    with pytest.raises(LiveUnsupported, match="VST2.*不支持实时"):
+    with pytest.raises(LiveUnsupported, match="旧版插件轨.*不支持实时"):
         transport._manifest_for(project)
 
 

@@ -1,6 +1,7 @@
 /* dock.js —— 下方面板：效果器 / 音源 / 混音台（UI 批A；可折叠 + localStorage 记忆）
    与命令层 op 直连：add_effect / remove_effect / set_instrument / set_track_mix */
 import { t } from './i18n.js';
+import { programLabel, effectLabel, effectParamLabel } from './labels.js';
 
 import { bus } from './events.js';
 import { api } from './api.js';
@@ -88,7 +89,7 @@ function renderFx() {
     dot.className = 'fx-dot';
     const nm = document.createElement('span');
     nm.className = 'fx-name';
-    nm.textContent = fx.type;
+    nm.textContent = effectLabel(fx.type);
     hd.appendChild(dot);
     hd.appendChild(nm);
     const sub = document.createElement('div');
@@ -98,8 +99,8 @@ function renderFx() {
     const x = document.createElement('button');
     x.className = 'fx-x';
     x.textContent = '✕';
-    x.title = t('移除该效果（一个 commit，可撤销）');
-    x.onclick = () => post(t('移除效果 ') + fx.type, [{ op: 'remove_effect', track: cur.index, index: i, value: Object.assign({}, tbase) }]);
+    x.title = t('移除该效果（每次改动可撤销）');
+    x.onclick = () => post(t('移除效果 ') + effectLabel(fx.type), [{ op: 'remove_effect', track: cur.index, index: i, value: Object.assign({}, tbase) }]);
     slot.appendChild(hd);
     slot.appendChild(sub);
     /* v0.2 批D（P6）：效果器卡 = 对象引用源（拖到对话栏 = 效果器引用） */
@@ -123,7 +124,7 @@ function renderFx() {
       const edBtn = document.createElement('button');
       edBtn.className = 'fx-ed';
       edBtn.textContent = '🎛';
-      edBtn.title = t('打开该 VST3 效果器界面（支持边播边调与多窗口同时打开）');
+      edBtn.title = t('打开该插件界面（支持边播边调与多窗口同时打开）');
       edBtn.onclick = (e) => {
         e.stopPropagation();
         openEffectEditor(tbase.target, isTrackTarget ? cur.index : 0, i);
@@ -141,7 +142,7 @@ function renderFx() {
   });
   const tgtSel = document.createElement('select');
   tgtSel.className = 'fx-kind';
-  tgtSel.title = t('效果目标：当前轨 / 总线 / master（E5）');
+  tgtSel.title = t('效果目标：当前轨 / 总线 / 主输出');
   {
     const ot = document.createElement('option');
     ot.value = 'track'; ot.textContent = t('当前轨'); tgtSel.appendChild(ot);
@@ -150,7 +151,7 @@ function renderFx() {
       ob.value = 'bus:' + b.name; ob.textContent = t('总线 ') + b.name; tgtSel.appendChild(ob);
     }
     const om = document.createElement('option');
-    om.value = 'master'; om.textContent = 'master'; tgtSel.appendChild(om);
+    om.value = 'master'; om.textContent = t('主输出'); tgtSel.appendChild(om);
     tgtSel.value = isTrackTarget ? 'track' : (fxTarget.mode === 'master' ? 'master' : 'bus:' + fxTarget.ref);
     tgtSel.onchange = () => {
       const v = tgtSel.value;
@@ -163,7 +164,7 @@ function renderFx() {
   kindSel.title = t('选择效果类型后点「＋」加入链尾');
   for (const k of meta.effect_kinds) {
     const o = document.createElement('option');
-    o.value = k; o.textContent = k;
+    o.value = k; o.textContent = effectLabel(k);
     kindSel.appendChild(o);
   }
   const add = document.createElement('button');
@@ -174,14 +175,14 @@ function renderFx() {
     const v = Object.assign({}, tbase, { type: kindSel.value });
     if (kindSel.value === 'vst3') {
       const p = await askDialog({
-        title: t('添加 VST3 效果器'),
-        label: t('vst3 效果：内层二进制路径（相对仓库或绝对路径）'),
+        title: t('添加插件效果器'),
+        label: t('插件效果：填写插件路径（相对或绝对路径）'),
         value: 'vendor/vst3/TAL-Chorus-LX.vst3/Contents/x86_64-win/TAL-Chorus-LX.vst3',
       });
       if (!p || !p.trim()) return;
       v.params = { path: p.trim() };
     }
-    await post(t('添加效果 ') + kindSel.value, [{ op: 'add_effect', track: cur.index, value: v }]);
+    await post(t('添加效果 ') + effectLabel(kindSel.value), [{ op: 'add_effect', track: cur.index, value: v }]);
   };
   wrap.appendChild(tgtSel);
   wrap.appendChild(kindSel);
@@ -196,21 +197,21 @@ function renderFx() {
     ed.className = 'fx-edit';
     const ttl = document.createElement('div');
     ttl.className = 'fx-edit-ttl';
-    ttl.textContent = t('参数编辑：') + fxe.type + t('（第 ') + (fxEdit + 1) + t(' 槽；范围=注册表）');
+    ttl.textContent = t('参数编辑：') + effectLabel(fxe.type) + t('（第 ') + (fxEdit + 1) + t(' 槽；范围=注册表）');
     ed.appendChild(ttl);
     const keys = Object.keys(specs);
     const inputs = {};
     if (!keys.length) {
       const none = document.createElement('div');
       none.className = 'fx-none';
-      none.textContent = t('（该类型无注册表参数——vst3 动态参数请走插件面）');
+      none.textContent = t('（该类型没有可调参数——外部插件的参数请在插件界面里调）');
       ed.appendChild(none);
     }
     for (const k of keys) {
       const row = document.createElement('div');
       row.className = 'fx-edit-row';
       const lb = document.createElement('label');
-      lb.textContent = k;
+      lb.textContent = effectParamLabel(k);
       const rng = Array.isArray(specs[k]) ? specs[k] : null;
       const sld = document.createElement('input');
       sld.type = 'range'; sld.className = 'fx-edit-sld';
@@ -246,7 +247,7 @@ function renderFx() {
       }
       if (!n) { bus.dispatch('toast', t('无改动')); return; }
       const idxEdit = fxEdit;
-      await post(t('参数编辑 ') + fxe.type, [{ op: 'set_effect_params', track: cur.index, value: Object.assign({}, tbase, { index: idxEdit, params: patch }) }]);
+      await post(t('参数编辑 ') + effectLabel(fxe.type), [{ op: 'set_effect_params', track: cur.index, value: Object.assign({}, tbase, { index: idxEdit, params: patch }) }]);
       fxEdit = null;
       renderFx();
       setTimeout(renderFx, 450);   /* 批处理回包后刷新显示值 */
@@ -258,10 +259,10 @@ function renderFx() {
     const resetB = document.createElement('button');
     resetB.className = 'fx-edit-reset';
     resetB.textContent = t('重置（回默认）');
-    resetB.title = t('各参数填回引擎默认值（/api/meta params.effect_defaults）；点「应用」才落盘');
+    resetB.title = t('各参数填回引擎默认值；点「应用」才生效');
     resetB.onclick = () => {
       const defs = ((store.metaParams && store.metaParams.effect_defaults) || {})[String(fxe.type || '')] || {};
-      if (!Object.keys(defs).length) { bus.dispatch('toast', t('该类型无默认值表（vst3 走插件面）')); return; }
+      if (!Object.keys(defs).length) { bus.dispatch('toast', t('该类型没有默认值表（外部插件请在插件界面里调）')); return; }
       let n = 0;
       for (const [k, el] of Object.entries(inputs)) {
         if (defs[k] == null) continue;
@@ -444,12 +445,12 @@ let srcOpen = new Set();          // 折叠态：key 在集合里 = 展开（默
 
 function _libOf(s) {
   const p = (s.path || '').replace(/\\/g, '/').toLowerCase();
-  if (s.kind === 'vst3') return { key: 'lib:vst3', label: t('VST3 插件') };
-  if (s.kind === 'sf2') return { key: 'lib:sf2', label: t('SoundFont') };
+  if (s.kind === 'vst3') return { key: 'lib:vst3', label: t('外部插件') };
+  if (s.kind === 'sf2') return { key: 'lib:sf2', label: t('内置音色库') };
   if (p.includes('virtual-playing-orchestra') || p.includes('/vpo/')) {
-    return { key: 'lib:vpo', label: t('VPO 管弦') };
+    return { key: 'lib:vpo', label: t('管弦音色') };
   }
-  return { key: 'lib:sfz', label: t('SFZ 采样') };
+  return { key: 'lib:sfz', label: t('采样音色') };
 }
 
 /* 乐器族 = 文件名里演奏法标记（SOLO/SEC/PERF/KS/DXF）之前的部分，如 cello-SOLO-staccato → cello */
@@ -624,7 +625,7 @@ function _sourceRowEl(s, listEl) {
       rl.onclick = async () => {
         const p = await askDialog({
           title: t('重链音源'),
-          label: t('输入新路径（VST3 bundle / SFZ / SF2）'),
+          label: t('输入新路径（插件或采样音色库）'),
           value: s.path,
         });
         if (!p || !p.trim()) return;
@@ -745,7 +746,7 @@ function renderSrc() {
   sel.appendChild(o0);
   for (const name of meta.programs) {
     const o = document.createElement('option');
-    o.value = name; o.textContent = name;
+    o.value = name; o.textContent = programLabel(name);
     if (name === curProg) o.selected = true;
     sel.appendChild(o);
   }
@@ -766,7 +767,7 @@ function renderSrc() {
   const l2 = document.createElement('label');
   l2.textContent = t('路径');
   const pth = document.createElement('input');
-  pth.placeholder = t('vst3:<内层二进制路径> 或 sfz:<路径>（回车应用）');
+  pth.placeholder = t('插件路径或采样路径（回车应用）');
   pth.value = (curProg.startsWith('vst3:') || curProg.startsWith('sfz:')) ? curProg : '';
   pth.onkeydown = (e) => {
     if (e.key === 'Enter' && pth.value.trim()) {
@@ -778,7 +779,7 @@ function renderSrc() {
 
   const note = document.createElement('div');
   note.className = 'src-note';
-  note.textContent = 'backend=' + (inst.backend || 'fluidsynth') + t(' ｜ GM 名 / vst3: / sfz: / 空串=默认 ｜ 改动一个 commit、可撤销');
+  note.textContent = t('音源引擎：') + (inst.backend === 'vst3' ? t('外部插件') : t('内置音源')) + t(' ｜ 内置音色名 / 插件 / 采样 / 留空=默认 ｜ 每次改动可撤销');
 
   form.appendChild(row1);
   form.appendChild(row2);
@@ -815,14 +816,14 @@ function renderChan() {
     if (sc && sc.tracks) {
       const totalNotes = sc.tracks.reduce((a, tr) => a + (tr.notes ? tr.notes.length : 0), 0);
       summary.textContent =
-        'tempo ' + Math.round(sc.tempo || 120) + ' · ' + (sc.time_signature || '4/4') + ' · ' +
+        t('速度 ') + Math.round(sc.tempo || 120) + ' · ' + (sc.time_signature || '4/4') + ' · ' +
         sc.tracks.length + t(' 轨 · ') + totalNotes + t(' 音');
     } else {
       summary.textContent = t('（未打开工程）');
     }
     const hint2 = document.createElement('span');
     hint2.className = 'ch-hint';
-    hint2.textContent = t('双击轨进单轨 · M/S 直连命令层');
+    hint2.textContent = t('双击轨进单轨 · 静音/独奏直连命令层');
     head.appendChild(title);
     head.appendChild(summary);
     head.appendChild(hint2);
@@ -849,7 +850,7 @@ function renderChan() {
         rowTop.className = 'ov-top';
         const nm = document.createElement('span');
         nm.className = 'ov-name';
-        nm.textContent = tr.name || ('track ' + ti);
+        nm.textContent = tr.name || (t('轨道 ') + ti);
         rowTop.appendChild(chip);
         rowTop.appendChild(nm);
 
@@ -868,7 +869,7 @@ function renderChan() {
         msBox.className = 'ov-ms';
         const m = document.createElement('button');
         m.className = 'ms' + (tr.mute ? ' on' : '');
-        m.textContent = 'M';
+        m.textContent = t('静');
         m.title = tr.mute ? t('取消静音') : t('静音');
         m.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -876,7 +877,7 @@ function renderChan() {
         });
         const s = document.createElement('button');
         s.className = 'ms solo' + (tr.solo ? ' on' : '');
-        s.textContent = 'S';
+        s.textContent = t('独');
         s.title = tr.solo ? t('取消独奏') : t('独奏');
         s.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -911,7 +912,7 @@ function renderChan() {
   chip.style.background = trackColorFor(cur.track, cur.index);
   chip.style.width = '4px'; chip.style.height = '16px'; chip.style.flex = 'none';
   const nameB = document.createElement('b');
-  nameB.textContent = cur.track.name || ('track ' + cur.index);
+  nameB.textContent = cur.track.name || (t('轨道 ') + cur.index);
   nm.appendChild(chip); nm.appendChild(nameB);
 
   /* 音源 */
@@ -926,7 +927,7 @@ function renderChan() {
   srcSel.appendChild(o0);
   for (const p of meta.programs) {
     const o = document.createElement('option');
-    o.value = p; o.textContent = p;
+    o.value = p; o.textContent = programLabel(p);
     if (p === curProg) o.selected = true;
     srcSel.appendChild(o);
   }
@@ -959,18 +960,18 @@ function renderChan() {
   const volCell = mkRange(t('音量'), 0, 200, Math.round((inst.volume != null ? inst.volume : 1) * 100),
     (v) => v + '%', (v) => ({ volume: v / 100 }));
   const panCell = mkRange(t('声像'), -100, 100, Math.round((cur.track.pan || 0) * 100),
-    (v) => (v === 0 ? 'C' : (v > 0 ? 'R' + v : 'L' + (-v))), (v) => ({ pan: v / 100 }));
+    (v) => (v === 0 ? t('中') : (v > 0 ? t('右') + v : t('左') + (-v))), (v) => ({ pan: v / 100 }));
 
   /* M/S */
   const msCell = document.createElement('span');
   msCell.className = 'ch-cell';
   const m = document.createElement('button');
   m.className = 'ms' + (cur.track.mute ? ' on' : '');
-  m.textContent = 'M';
+  m.textContent = t('静');
   m.onclick = () => post(cur.track.mute ? t('取消静音') : t('静音'), [{ op: 'set_track_mix', track: cur.index, value: { mute: !cur.track.mute } }]);
   const s = document.createElement('button');
   s.className = 'ms solo' + (cur.track.solo ? ' on' : '');
-  s.textContent = 'S';
+  s.textContent = t('独');
   s.onclick = () => post(cur.track.solo ? t('取消独奏') : t('独奏'), [{ op: 'set_track_mix', track: cur.index, value: { solo: !cur.track.solo } }]);
   msCell.appendChild(m); msCell.appendChild(s);
 
@@ -991,7 +992,7 @@ function renderChan() {
       if (i) { const ar = document.createElement('span'); ar.className = 'chan-sub muted small'; ar.textContent = '›'; fxCell.appendChild(ar); }
       const c = document.createElement('span');
       c.className = 'cf';
-      c.textContent = fx.type;
+      c.textContent = effectLabel(fx.type);
       fxCell.appendChild(c);
     });
   }
@@ -1020,10 +1021,10 @@ function renderMix() {
     const inst = tr.instrument || {};
     const cell = document.createElement('div');
     cell.className = 'fader' + (ti === selTi ? ' sel' : '');
-    cell.title = t('选中轨：') + (tr.name || ('track ' + ti));
+    cell.title = t('选中轨：') + (tr.name || (t('轨道 ') + ti));
     const nm = document.createElement('div');
     nm.className = 'f-name';
-    nm.textContent = tr.name || ('track ' + ti);
+    nm.textContent = tr.name || (t('轨道 ') + ti);
     nm.title = nm.textContent;
     const val = Math.round((inst.volume != null ? inst.volume : 1) * 100);
     const rg = document.createElement('input');
@@ -1038,11 +1039,11 @@ function renderMix() {
     ms.className = 'f-ms';
     const m = document.createElement('button');
     m.className = 'ms' + (tr.mute ? ' on' : '');
-    m.textContent = 'M';
+    m.textContent = t('静');
     m.onclick = () => post(tr.mute ? t('取消静音') : t('静音'), [{ op: 'set_track_mix', track: ti, value: { mute: !tr.mute } }]);
     const s = document.createElement('button');
     s.className = 'ms solo' + (tr.solo ? ' on' : '');
-    s.textContent = 'S';
+    s.textContent = t('独');
     s.onclick = () => post(tr.solo ? t('取消独奏') : t('独奏'), [{ op: 'set_track_mix', track: ti, value: { solo: !tr.solo } }]);
     ms.appendChild(m);
     ms.appendChild(s);
@@ -1062,11 +1063,11 @@ function renderMix() {
       const nmx = document.createElement('span');
       nmx.className = 'fs-nm';
       nmx.textContent = '→' + sname;
-      nmx.title = t('Send 支路：post-fader → 总线 ') + sname;
+      nmx.title = t('发送支路：推子后 → 总线 ') + sname;
       const rng = document.createElement('input');
       rng.type = 'range'; rng.min = '0'; rng.max = '100';
       rng.value = String(Math.round(Number(sends[sname]) * 100));
-      rng.title = t('Send 量（%）：改动一个 commit、可撤销');
+      rng.title = t('发送量（百分比）：每次改动可撤销');
       rng.addEventListener('change', () => {
         const next = Object.assign({}, sends);
         next[sname] = Number(rng.value) / 100;
@@ -1075,20 +1076,20 @@ function renderMix() {
       const x = document.createElement('button');
       x.className = 'fs-x';
       x.textContent = '✕';
-      x.title = t('移除该 Send 支路');
+      x.title = t('移除该发送支路');
       x.onclick = () => {
         const next = Object.assign({}, sends);
         delete next[sname];
-        post(t('移除 Send ') + sname, [{ op: 'set_track_mix', track: ti, value: { sends: next } }]);
+        post(t('移除发送 ') + sname, [{ op: 'set_track_mix', track: ti, value: { sends: next } }]);
       };
       row.appendChild(nmx); row.appendChild(rng); row.appendChild(x);
       sendCell.appendChild(row);
     }
     if (busNames.some((bn) => sends[bn] == null)) {
       const addSel = document.createElement('select');
-      addSel.title = t('添加 Send：选目标总线（默认量 50%）');
+      addSel.title = t('添加发送：选目标总线（默认量 50%）');
       const o0 = document.createElement('option');
-      o0.value = ''; o0.textContent = '＋ Send →';
+      o0.value = ''; o0.textContent = t('＋ 发送 →');
       addSel.appendChild(o0);
       for (const bn of busNames) {
         if (sends[bn] != null) continue;
@@ -1100,7 +1101,7 @@ function renderMix() {
         if (!addSel.value) return;
         const next = Object.assign({}, sends);
         next[addSel.value] = 0.5;
-        post(t('新增 Send ') + addSel.value, [{ op: 'set_track_mix', track: ti, value: { sends: next } }]);
+        post(t('新增发送 ') + addSel.value, [{ op: 'set_track_mix', track: ti, value: { sends: next } }]);
       };
       sendCell.appendChild(addSel);
     }
@@ -1112,7 +1113,7 @@ function renderMix() {
 
 function renderTabs() {
   const cur = selectedTrack();
-  if (hintEl) hintEl.textContent = cur ? ((cur.track.name || ('track ' + cur.index)) + t(' · 轨道参数')) : '';
+  if (hintEl) hintEl.textContent = cur ? ((cur.track.name || (t('轨道 ') + cur.index)) + t(' · 轨道参数')) : '';
 }
 
 /* M-V8 E2 段 3：录音面板（设备 / 录制 / 监听 → 录完直进时间线） */
@@ -1135,10 +1136,10 @@ function renderRec() {
       t('<div class="rec-row"><label>输入</label><select id="rec-in"></select>') +
       t('<label>输出·监听</label><select id="rec-out"></select></div>') +
       '<div class="rec-row"><label class="rec-mon"><input type="checkbox" id="rec-monitor">' +
-      t(' 监听（软件直通，实测延迟约 30-90ms）</label></div>') +
+      t(' 监听（软件直通，实测延迟约 30-90 毫秒）</label></div>') +
       t('<div class="rec-row"><button id="rec-btn" class="rec-btn">● 开始录制</button>') +
       '<span id="rec-timer" class="rec-timer">00:00.0</span>' +
-      t('<span class="rec-hint">录完自动入库（44.1k flac）并加入时间线</span></div>') +
+      t('<span class="rec-hint">录完自动入库并加入时间线</span></div>') +
       t('<div class="rec-row"><button id="rec-v2s" class="chain-btn">转乐谱 ◈实验性</button>') +
       t('<span class="rec-hint">录音 / 任意音频轨 → 哼唱快车道（降噪→响度→转录→量化→吸附）</span></div>') +
     '</div>';
@@ -1259,7 +1260,7 @@ async function recToggle(btn, selIn, selOut) {
       const r = await api.recordStop(recState.project, {});
       resetRecording();
       const secs = Number(r.seconds || 0);
-      bus.dispatch('toast', t('已录音 ') + secs.toFixed(1) + t('s → 时间线') + (r.added ? t('（已入轨）') : t('（未加轨）')));
+      bus.dispatch('toast', t('已录音 ') + secs.toFixed(1) + t(' 秒 → 时间线') + (r.added ? t('（已入轨）') : t('（未加轨）')));
     }
   } catch (e) {
     if (!recState.recording) resetRecording();

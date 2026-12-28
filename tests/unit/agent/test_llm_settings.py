@@ -155,7 +155,7 @@ def test_route_test_success_and_error_mapping(env, client, monkeypatch):
         raise llm_client.LlmRequestError("HTTPError: 401 Client Error: Unauthorized for url: ...")
     monkeypatch.setattr(llm_client, "chat_post_json", _raise401)
     j = client.post("/api/llm/test", json={"api_key": "sk-x-123456"}).json()
-    assert j["ok"] is False and "Key 无效" in j["message"]
+    assert j["ok"] is False and "密钥无效" in j["message"]
     # 404 → 地址提示
     def _raise404(*a, **k):
         raise llm_client.LlmRequestError("HTTPError: 404 Client Error: Not Found for url: ...")

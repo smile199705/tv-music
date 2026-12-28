@@ -121,7 +121,7 @@ def call_llm(semantic_dataset: dict[str, Any], **params) -> dict:
     builder = params.get("prompt_builder", build_prompt)
 
     if not api_key:
-        return {**EMPTY_ANALYSIS, "error": "缺少 LLM key（LLM 分析跳过；可在 WebUI ⚙ 设置 → 对话 / LLM 填写）"}
+        return {**EMPTY_ANALYSIS, "error": "缺少大模型密钥（已跳过大模型分析；可在网页右上角 ⚙ 设置 → 对话 / 大模型 里填写）"}
 
     try:
         user_prompt = builder(semantic_dataset, **params.get("prompt_kwargs", {}))
