@@ -168,3 +168,35 @@ def test_route_test_success_and_error_mapping(env, client, monkeypatch):
     monkeypatch.setattr(llm_client, "chat_post_json", _raise_timeout)
     j = client.post("/api/llm/test", json={"api_key": "sk-x-123456"}).json()
     assert "超时" in j["message"]
+
+
+# ---------------------------------------------------------------------------
+# 模型下拉预设（可切换模型的 select + 定位说明）
+# ---------------------------------------------------------------------------
+
+
+def test_model_presets_exposed_in_view_and_route(env, client):
+    v = llm_client.llm_settings_view()
+    presets = v["presets"]
+    assert isinstance(presets, list) and len(presets) >= 5
+    ids = [p["id"] for p in presets]
+    assert len(ids) == len(set(ids)), "preset ids must be unique"
+    assert llm_client.DEFAULT_MODEL in ids
+    for p in presets:
+        for key in ("id", "label", "role", "desc", "role_en", "desc_en"):
+            assert isinstance(p.get(key), str) and p[key].strip(), f"preset missing {key}: {p}"
+    r = client.get("/api/llm/settings")
+    assert r.status_code == 200
+    route_presets = r.json()["presets"]
+    assert [p["id"] for p in route_presets] == ids
+
+
+def test_static_llm_model_select_contract():
+    root = Path(__file__).resolve().parents[3]
+    html = (root / "tsov" / "web" / "static" / "index.html").read_text(encoding="utf-8")
+    js = (root / "tsov" / "web" / "static" / "js" / "main.js").read_text(encoding="utf-8")
+    assert 'id="set-llm-model-sel"' in html
+    assert 'id="set-llm-model-custom-row"' in html
+    assert 'id="set-llm-model-desc"' in html
+    for needle in ("llmBuildModelSelect", "llmSyncModelUi", "llmSelectedModel", "r.presets", "LLM_CUSTOM"):
+        assert needle in js

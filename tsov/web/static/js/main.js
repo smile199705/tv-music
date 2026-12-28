@@ -1347,10 +1347,62 @@ function boot() {
 
   /* ---- LLM 接入设置（E2）：⚙面板「对话 / LLM」——设置档 llm.* + 连通自检 ---- */
   const LLM_SRC_TXT = { env: t('环境变量/.env'), file: t('设置界面'), dsh: t('dsh 凭据'), default: t('默认'), none: t('未配置') };
+  const LLM_CUSTOM = '__custom__';
+  let llmPresets = [];
+  function llmPresetText(p, key, keyEn) {
+    return getLang() === 'en' ? (p[keyEn] || p[key] || '') : (p[key] || '');
+  }
+  function llmBuildModelSelect() {
+    const sel = $('set-llm-model-sel');
+    if (!sel) return;
+    const cur = sel.value;
+    sel.innerHTML = '';
+    for (const p of llmPresets) {
+      const o = document.createElement('option');
+      o.value = p.id;
+      o.textContent = (p.label || p.id) + ' · ' + llmPresetText(p, 'role', 'role_en') + (p.recommended ? t('（推荐）') : '');
+      sel.appendChild(o);
+    }
+    const oc = document.createElement('option');
+    oc.value = LLM_CUSTOM;
+    oc.textContent = t('自定义…');
+    sel.appendChild(oc);
+    if (cur) sel.value = cur;
+  }
+  function llmSyncModelUi() {
+    const sel = $('set-llm-model-sel');
+    const row = $('set-llm-model-custom-row');
+    const desc = $('set-llm-model-desc');
+    if (!sel) return;
+    const custom = sel.value === LLM_CUSTOM;
+    if (row) row.hidden = !custom;
+    const p = llmPresets.find((x) => x.id === sel.value);
+    if (desc) {
+      if (p) desc.textContent = '💡 ' + p.label + ' — ' + llmPresetText(p, 'desc', 'desc_en');
+      else desc.textContent = t('自定义模型：直接填写模型 ID（需与所填接口地址匹配）。');
+    }
+  }
+  function llmSelectedModel() {
+    const sel = $('set-llm-model-sel');
+    if (sel && sel.value && sel.value !== LLM_CUSTOM) return sel.value;
+    return $('set-llm-model').value.trim();
+  }
   async function loadLlmSet() {
     try {
       const r = await api.getLlmSettings();
       const key = r.key || {}, ep = r.endpoint || {}, md = r.model || {}, fl = r.file || {}, def = r.defaults || {};
+      llmPresets = Array.isArray(r.presets) ? r.presets : [];
+      const sel = $('set-llm-model-sel');
+      if (sel) {
+        llmBuildModelSelect();
+        const want = fl.model || md.active || def.model || '';
+        if (llmPresets.some((p) => p.id === want)) {
+          sel.value = want;
+        } else {
+          sel.value = LLM_CUSTOM;
+        }
+        llmSyncModelUi();
+      }
       const kInp = $('set-llm-key');
       kInp.value = '';
       kInp.placeholder = key.configured ? (t('已配置 ') + key.hint + t(' · 留空不改动')) : t('未配置（粘贴 API Key）');
@@ -1358,7 +1410,7 @@ function boot() {
       epInp.value = fl.endpoint || '';
       epInp.placeholder = t('默认：') + (def.endpoint || '');
       const mdInp = $('set-llm-model');
-      mdInp.value = fl.model || '';
+      mdInp.value = (!llmPresets.some((p) => p.id === want)) ? want : '';
       mdInp.placeholder = t('默认：') + (def.model || '');
       $('set-llm-src').textContent = t('当前生效 — ') + [
         'Key：' + (LLM_SRC_TXT[key.source] || key.source),
@@ -1370,8 +1422,11 @@ function boot() {
       st0.className = 'set-hint';
     } catch (e) { /* 忽略：面板保持旧值 */ }
   }
+  if ($('set-llm-model-sel')) {
+    $('set-llm-model-sel').addEventListener('change', llmSyncModelUi);
+  }
   async function saveLlmSet() {
-    const body = { endpoint: $('set-llm-endpoint').value.trim(), model: $('set-llm-model').value.trim() };
+    const body = { endpoint: $('set-llm-endpoint').value.trim(), model: llmSelectedModel() };
     const kv = $('set-llm-key').value.trim();
     if (kv) body.api_key = kv;
     try {
@@ -1394,7 +1449,7 @@ function boot() {
     const body = {};
     const kv = $('set-llm-key').value.trim(); if (kv) body.api_key = kv;
     const ev = $('set-llm-endpoint').value.trim(); if (ev) body.endpoint = ev;
-    const mv = $('set-llm-model').value.trim(); if (mv) body.model = mv;
+    const mv = llmSelectedModel(); if (mv) body.model = mv;
     st.className = 'set-hint';
     st.textContent = t('测试中…');
     try {

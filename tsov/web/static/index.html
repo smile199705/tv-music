@@ -145,8 +145,13 @@
             <input id="set-llm-endpoint" type="text" placeholder="默认（DeepSeek 官方）" size="16" spellcheck="false" data-i18n-placeholder>
           </div>
           <div class="set-row"><label data-i18n>模型</label>
-            <input id="set-llm-model" type="text" placeholder="deepseek-v4-flash" size="16" spellcheck="false">
+            <select id="set-llm-model-sel" title="选择对话/编曲使用的模型（每个选项下面有定位说明）" data-i18n-title></select>
           </div>
+          <div class="set-row" id="set-llm-model-custom-row" hidden>
+            <label data-i18n>模型 ID</label>
+            <input id="set-llm-model" type="text" placeholder="自定义模型 ID（如 deepseek-v4-flash）" size="16" spellcheck="false" data-i18n-placeholder>
+          </div>
+          <div class="set-hint" id="set-llm-model-desc"></div>
           <div class="set-hint" id="set-llm-src">—</div>
           <div class="set-hint" data-i18n>支持任意 OpenAI 兼容接口（…/v1/chat/completions）。Key 只存本机 tsov-settings.json，不上传。</div>
           <div class="set-row">

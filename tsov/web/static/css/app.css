@@ -971,9 +971,11 @@ body.chat-resizing { cursor: col-resize; user-select: none; }
 .set-group:first-child { border-top: none; }
 .sg-t { font-size: var(--fs-xs); color: var(--faint); letter-spacing: var(--lbl-track); font-weight: 700; margin-bottom: 4px; }
 .set-row { display: flex; align-items: center; gap: 8px; padding: 3px 0; font-size: var(--fs-md); }
+.set-row[hidden] { display: none; }
 .set-row label { width: 52px; flex: none; color: var(--muted); font-size: var(--fs-sm); }
 .set-row select { flex: 1; min-width: 0; }
 .set-hint { color: var(--faint); font-size: var(--fs-xs); padding: 2px 0; }
+#set-llm-model-desc { color: var(--muted); }
 .set-foot { border-top: 1px solid var(--border); padding: 6px 10px 2px; text-align: right; color: var(--faint); font-size: var(--fs-xs); }
 
 /* ---- 三级弹窗（导出 / 恢复收藏） ---- */

@@ -32,6 +32,66 @@ import requests
 DEFAULT_MODEL = "deepseek-v4-flash"
 LLM_TIMEOUT_SEC = 240.0
 
+# WebUI「对话 / LLM → 模型」下拉里预置的常用模型（按定位说明，供新手挑选）。
+# 只影响下拉选项与提示文字；实际发什么模型名仍由 resolve_model 决定。换网关/换服务商时，
+# 下拉里没有的模型可以在「自定义」里直接填 ID。
+MODEL_PRESETS = [
+    {
+        "id": "deepseek-v4-flash", "label": "DeepSeek V4 Flash", "recommended": True,
+        "role": "均衡日常（默认）", "role_en": "Balanced (default)",
+        "desc": "反应快、成本低，中文改谱指令理解稳——日常对话/改谱/分析首选。",
+        "desc_en": "Fast and cheap; reliable on Chinese score-editing instructions — the everyday pick.",
+    },
+    {
+        "id": "deepseek/deepseek-v4-pro", "label": "DeepSeek V4 Pro",
+        "role": "深度思考", "role_en": "Deeper reasoning",
+        "desc": "DeepSeek 升级版：多步编配、整曲改写更稳，比默认稍慢。",
+        "desc_en": "Upgraded DeepSeek: steadier on multi-step arranging and full-song rewrites, a bit slower.",
+    },
+    {
+        "id": "gpt-6.3-astra", "label": "GPT-6.3 Astra",
+        "role": "旗舰通用", "role_en": "Flagship general",
+        "desc": "复杂指令理解与创作能力强，速度中等，适合有难度的编曲要求。",
+        "desc_en": "Strong at complex instructions and creation, medium speed — good for harder arranging asks.",
+    },
+    {
+        "id": "gpt-6.1-sol", "label": "GPT-6.1 Sol",
+        "role": "旗舰快速", "role_en": "Flagship fast",
+        "desc": "通用能力强且响应快，适合想要旗舰质量又不想等太久。",
+        "desc_en": "Flagship quality with fast responses — when you want top results without waiting.",
+    },
+    {
+        "id": "claude-opus-5-6", "label": "Claude Opus 5.6",
+        "role": "最强综合", "role_en": "Most capable",
+        "desc": "写谱、编配、改谱理解最好，适合复杂创作；速度稍慢。",
+        "desc_en": "Best for writing, arranging and editing comprehension — for complex work; slower.",
+    },
+    {
+        "id": "claude-sonnet-5-6", "label": "Claude Sonnet 5.6",
+        "role": "均衡旗舰", "role_en": "Balanced flagship",
+        "desc": "质量与速度兼顾的旗舰选择。",
+        "desc_en": "A flagship pick balancing quality and speed.",
+    },
+    {
+        "id": "modelhub-gemini/gemini-3.1-pro-preview", "label": "Gemini 3.1 Pro",
+        "role": "长上下文", "role_en": "Long context",
+        "desc": "Gemini 旗舰：长上下文、多模态理解强，响应较慢。",
+        "desc_en": "Gemini flagship: long context and multimodal understanding, but slower.",
+    },
+    {
+        "id": "modelhub-gemini/gemini-3.5-flash", "label": "Gemini 3.5 Flash",
+        "role": "快速轻量", "role_en": "Fast & light",
+        "desc": "响应快的轻量选择，适合简单指令与快速预览。",
+        "desc_en": "Fast lightweight option for simple instructions and quick previews.",
+    },
+    {
+        "id": "byteplus/deepseek-v4.1-flash", "label": "DeepSeek V4.1 Flash",
+        "role": "新一代快速", "role_en": "Newer fast",
+        "desc": "新一代 Flash：更快更省的日常选择。",
+        "desc_en": "Newer Flash: an even faster, cheaper everyday option.",
+    },
+]
+
 
 def _deepseek_base() -> str:
     """默认端点基底：DEEPSEEK_BASE_URL（dsh 部署环境提供）> api.deepseek.com 官方。"""
@@ -164,6 +224,7 @@ def llm_settings_view() -> dict:
         "endpoint": {"active": resolve_endpoint(), "source": ep_src},
         "model": {"active": resolve_model(), "source": md_src},
         "defaults": {"endpoint": _default_endpoint(), "model": DEFAULT_MODEL},
+        "presets": MODEL_PRESETS,
         "file": {
             "path": str(settings_path()),
             "endpoint": str(fl.get("endpoint") or ""),
