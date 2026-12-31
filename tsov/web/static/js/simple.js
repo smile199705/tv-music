@@ -2,7 +2,8 @@
    - 当前工程是空的就写进当前工程；否则自动新建一个，绝不覆盖已有内容
    - 进度走轮询（目标工程可能还没在界面里打开，收不到它的事件流）
    - 关掉弹窗不会中断生成；再点「一键成曲」回到进度
-   - 写好后可以「说一句」只改一处、「换一版」重写、「退回上一步」；都是一次撤销就能复原 */
+   - 写好后可以「说一句」只改一处、「换一版」重写、「退回上一步」；都是一次撤销就能复原
+   - 简易模式（body[data-mode=simple]）：同一个面板铺满主区域，专业界面全部隐藏 */
 import { t } from './i18n.js';
 import { api } from './api.js';
 import { bus } from './events.js';
@@ -11,7 +12,8 @@ import { stopAll } from './playback.js';
 
 const POLL_MS = 500;
 const $ = (id) => document.getElementById(id);
-let hooks = { openProject: async () => {}, loadProjects: async () => {} };
+const MODE_KEY = 'tsov.mode';
+let hooks = { openProject: async () => {}, loadProjects: async () => {}, canLeavePro: async () => true, onMode: () => {} };
 let options = null;
 let view = 'form';                 // form | running | done
 let song = null;                   // 最近一次成品 {project, …result}
@@ -19,16 +21,22 @@ let unopened = '';                 // 在后台写好、界面还没切过去的
 const EXAMPLES = ['副歌更热闹', '整体慢一点', '主旋律大声一点', '主旋律换成钢琴'];
 const pick = { style: '', mood: 'standard', duration: 120, source: 'ai' };
 
+export function isSimpleMode() { return document.body.dataset.mode === 'simple'; }
+
 function show(next) {
   view = next;
+  const simple = isSimpleMode();
   $('sp-form').hidden = next !== 'form';
   $('sp-run').hidden = next !== 'running';
   $('sp-done').hidden = next !== 'done';
   $('sp-start').hidden = next !== 'form';
   $('sp-export').hidden = next !== 'done';
   $('sp-again').hidden = next !== 'done';
-  $('sp-variant').hidden = next !== 'done';
-  $('sp-close').textContent = next === 'running' ? t('放到后台') : t('关闭');
+  $('sp-variant').hidden = next !== 'done' || !!(song && song.locked);
+  /* 简易模式没有「后面的界面」可关：只在选风格时给一条回到当前这首歌的路 */
+  $('sp-close').hidden = simple && !(next === 'form' && hasContent());
+  $('sp-close').textContent = simple ? t('返回这首歌') : (next === 'running' ? t('放到后台') : t('关闭'));
+  $('project-select').disabled = simple && next === 'running';
 }
 
 function fail(msg) {
@@ -88,9 +96,10 @@ function renderDone(project, r) {
   song = { project, ...r };
   const mins = Math.floor(r.duration / 60);
   const secs = Math.round(r.duration % 60);
-  $('sp-title').textContent = t('写好了：') + project;
-  $('sp-summary').textContent = [t(r.style), mins + t(' 分 ') + secs + t(' 秒'),
-    r.tracks.length + t(' 种声音：') + r.tracks.join('、')].join(' · ');
+  $('sp-title').textContent = (r.locked ? '' : t('写好了：')) + project;
+  $('sp-change').hidden = !!r.locked;
+  $('sp-summary').textContent = [r.style ? t(r.style) : '', mins + t(' 分 ') + secs + t(' 秒'),
+    r.tracks.length + t(' 种声音：') + r.tracks.join('、')].filter(Boolean).join(' · ');
   const notes = $('sp-notes');
   notes.textContent = '';
   for (const n of r.notes || []) {
@@ -128,10 +137,12 @@ async function ensurePreview() {
   if (url) $('sp-audio').src = url;
 }
 
-function songIsEmpty() {
-  return !!store.project && !!store.score && !(store.score.tracks || [])
+function hasContent() {
+  return !!store.project && !!store.score && (store.score.tracks || [])
     .some((tr) => (tr.notes || []).length || tr.kind === 'audio');
 }
+
+function songIsEmpty() { return !!store.project && !!store.score && !hasContent(); }
 
 /* 工程名自动取：曲风 + 月日时分秒，用户不用想名字 */
 async function targetProject() {
@@ -171,6 +182,7 @@ async function enter(project) {
 }
 
 async function start() {
+  if (!options && !(await loadOptions())) return;
   const file = pick.source === 'file' ? $('sp-file').files[0] : null;
   if (pick.source === 'file' && !file) { fail(t('请先选择乐谱文件')); return; }
   fail('');
@@ -240,18 +252,38 @@ async function goBack() {
   }
 }
 
+/* 不是一键成曲做的、或手动改过音符的歌：简易模式里照样能听、能导出，只是不能在这里改 */
+async function otherSong(project) {
+  let snap = null;
+  try { snap = await api.previewSnapshotStatus(project); } catch (e) { snap = null; }
+  return {
+    locked: true, style: '', duration: store.duration || 0, tracks: store.score.tracks.map((tr) => tr.name),
+    preview_url: snap && snap.state === 'fresh' ? snap.url : null,
+    notes: [t('这首歌不是一键成曲做的，或者音符被手动改过。这里可以听和导出；想改请切到专业模式')],
+  };
+}
+
 /* 当前工程是一首能接着改的歌 → 直接显示它；不是 → 回到选风格 */
 async function showCurrent(steps) {
   const project = store.project;
   let r = null;
   if (project) {
     try { r = (await api.simpleSong(project)).song; } catch (e) { r = null; }
+    if (!r && isSimpleMode() && hasContent()) r = await otherSong(project);
   }
-  if (!r) { if (view === 'done') show('form'); return; }
+  if (store.project !== project || view === 'running') return;      // 等待期间又换了歌 / 开始生成了
+  if (!r) { stopPreview(); show('form'); return; }
   const same = song && song.project === project;
-  const notes = same && r.preview_url && r.preview_url === song.preview_url ? song.notes : [];
+  const notes = r.locked ? r.notes : (same && r.preview_url && r.preview_url === song.preview_url ? song.notes : []);
   renderDone(project, { ...r, notes, steps: steps === undefined ? (same ? song.steps : 0) : steps });
   await ensurePreview();
+}
+
+/* 简易模式下换了工程（下拉选择 / 启动恢复）→ 面板跟着换 */
+export function projectOpened() {
+  if (!isSimpleMode() || view === 'running' || (song && song.project === store.project && view === 'done')) return;
+  fail('');
+  showCurrent();
 }
 
 async function exportSong() {
@@ -273,32 +305,63 @@ async function exportSong() {
 
 export function isOpen() { return !$('dlg-simple').hidden; }
 
+/* 返回是否真的关了（简易模式下面板就是主界面，关不掉） */
 export function close() {
+  if (isSimpleMode()) return false;
   stopPreview();
   $('dlg-simple').hidden = true;
+  return true;
+}
+
+async function loadOptions() {
+  try {
+    options = await api.simpleOptions();
+  } catch (e) {
+    setError(t('打不开一键成曲：') + e.message);
+    return false;
+  }
+  pick.style = options.styles[0].id;
+  const card = (x) => ({ value: x.id, label: x.label, hint: x.hint });
+  renderChoices('sp-styles', options.styles.map(card), 'style');
+  renderChoices('sp-moods', options.moods.map(card), 'mood');
+  renderChoices('sp-durations', options.durations.map((x) => ({ value: x.sec, label: x.label })), 'duration');
+  renderChoices('sp-sources', [
+    { value: 'ai', label: '没有，帮我写' },
+    { value: 'file', label: '我有乐谱文件' },
+  ], 'source');
+  syncForm();
+  return true;
 }
 
 export async function open() {
-  if (!options) {
-    try {
-      options = await api.simpleOptions();
-    } catch (e) {
-      setError(t('打不开一键成曲：') + e.message);
-      return;
-    }
-    pick.style = options.styles[0].id;
-    const card = (x) => ({ value: x.id, label: x.label, hint: x.hint });
-    renderChoices('sp-styles', options.styles.map(card), 'style');
-    renderChoices('sp-moods', options.moods.map(card), 'mood');
-    renderChoices('sp-durations', options.durations.map((x) => ({ value: x.sec, label: x.label })), 'duration');
-    renderChoices('sp-sources', [
-      { value: 'ai', label: '没有，帮我写' },
-      { value: 'file', label: '我有乐谱文件' },
-    ], 'source');
-    syncForm();
-  }
+  if (!options && !(await loadOptions()) && !isSimpleMode()) return;
   $('dlg-simple').hidden = false;
   if (unopened) { await enter(unopened); syncUndo(); } else if (view !== 'running') await showCurrent();
+}
+
+/* ---------------- 简易 / 专业模式 ---------------- */
+
+function applyMode(mode) {
+  const simple = mode === 'simple';
+  document.body.dataset.mode = mode;
+  $('btn-mode').textContent = simple ? t('切到专业模式') : t('简易模式');
+  const panel = $('sp-panel');
+  panel.setAttribute('role', simple ? 'region' : 'dialog');
+  if (simple) panel.removeAttribute('aria-modal'); else panel.setAttribute('aria-modal', 'true');
+  show(view);
+  hooks.onMode(simple);
+}
+
+async function toggleMode() {
+  const next = isSimpleMode() ? 'pro' : 'simple';
+  if (next === 'simple') {
+    if (!(await hooks.canLeavePro())) return;      // 正在录音等：先处理完再切
+    await stopAll().catch(() => {});
+  }
+  try { localStorage.setItem(MODE_KEY, next); } catch (e) { /* 隐私模式忽略 */ }
+  applyMode(next);
+  fail('');
+  if (next === 'simple') await open(); else close();
 }
 
 export function init(opts) {
@@ -306,8 +369,9 @@ export function init(opts) {
   $('btn-simple').addEventListener('click', open);
   $('hero-simple').addEventListener('click', open);
   $('sp-start').addEventListener('click', start);
-  $('sp-close').addEventListener('click', close);
+  $('sp-close').addEventListener('click', () => { if (!close()) { fail(''); showCurrent(); } });
   $('sp-again').addEventListener('click', () => { stopPreview(); fail(''); show('form'); });
+  $('btn-mode').addEventListener('click', toggleMode);
   $('sp-export').addEventListener('click', exportSong);
   $('sp-refine').addEventListener('click', refine);
   $('sp-text').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) refine(); });
@@ -328,5 +392,10 @@ export function init(opts) {
     bus.dispatch('audio_started', { owner: 'simple' });
   });
   bus.on('audio_started', (ev) => { if (!ev || ev.owner !== 'simple') stopPreview(); });
-  show(view);
+  let mode = new URLSearchParams(location.search).get('mode');
+  if (mode !== 'pro' && mode !== 'simple') {
+    try { mode = localStorage.getItem(MODE_KEY); } catch (e) { mode = null; }
+  }
+  applyMode(mode === 'pro' ? 'pro' : 'simple');      // 没选过 = 简易
+  if (isSimpleMode()) { $('dlg-simple').hidden = false; loadOptions(); }
 }

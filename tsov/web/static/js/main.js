@@ -63,7 +63,7 @@ function refreshToolbar() {
     /* M-V6 批1：空列表引导（不再是无信息的空下拉） */
     const opt = document.createElement('option');
     opt.value = '';
-    opt.textContent = t('（无工程——点 ☰ 文件 → 新建 / 导入）');
+    opt.textContent = simple.isSimpleMode() ? t('（还没有歌）') : t('（无工程——点 ☰ 文件 → 新建 / 导入）');
     sel.appendChild(opt);
     return;
   }
@@ -71,7 +71,7 @@ function refreshToolbar() {
     const opt = document.createElement('option');
     opt.value = p.name;
     const title = (p.title && p.title !== p.name) ? ' — ' + p.title : '';
-    opt.textContent = p.name + title + ' · ' + p.tracks + t('轨 · ') + p.notes + t('音');
+    opt.textContent = simple.isSimpleMode() ? p.name : p.name + title + ' · ' + p.tracks + t('轨 · ') + p.notes + t('音');
     opt.title = t('最近修改：') + new Date((p.mtime || 0) * 1000).toLocaleString();
     if (p.name === store.project) opt.selected = true;
     sel.appendChild(opt);
@@ -129,6 +129,7 @@ function announceLiveSync(status) {
   const noticeKey = state + '|' + reason;
   if (noticeKey === lastLiveSyncNotice) return;
   lastLiveSyncNotice = noticeKey;
+  if (simple.isSimpleMode()) return;      // 简易模式听的是成品文件，实时引擎的状态与用户无关
   if (state === 'syncing') {
     toast(t('插件正在后台加载，界面可继续操作'));
   } else if (state === 'degraded') {
@@ -267,8 +268,9 @@ async function openProject(name) {
       fitView(rc.width, rc.height);
       lanes.resizeNow();
     });
-    toast(t('已打开工程 ') + name);
+    if (!simple.isSimpleMode()) toast(t('已打开工程 ') + name);
     syncEmptyHero();
+    simple.projectOpened();
     /* M-V7 D1：打开工程时做一次 stem 缓存 GC（无引用即清 + 清退役 .render-cache） */
     api.cacheGc(name).catch(() => {});
   } catch (e) {
@@ -654,7 +656,15 @@ function boot() {
     await newProject();
     return !!store.project;
   };
-  simple.init({ openProject, loadProjects });
+  simple.init({
+    openProject, loadProjects,
+    canLeavePro: async () => !store.project || dock.finishBeforeSwitch(store.project, () => loadProjects(true)),
+    onMode: (isSimple) => {
+      closeMenus(null);
+      refreshToolbar();
+      if (!isSimple) requestAnimationFrame(() => lanes.resizeNow());
+    },
+  });
   if ($('hero-hum')) {
     $('hero-hum').addEventListener('click', async () => {
       if (!await ensureHeroProject()) return;
@@ -1050,7 +1060,7 @@ function boot() {
     timeline.closeBmMenu();
     if (!$('dlg-export').hidden) { $('dlg-export').hidden = true; return true; }
     if (!$('dlg-fav').hidden) { $('dlg-fav').hidden = true; return true; }
-    if (simple.isOpen()) { simple.close(); return true; }
+    if (simple.isOpen() && simple.close()) return true;
     if (!$('dlg-del').hidden) { $('dlg-del').hidden = true; return true; }
     if (!dlgKeys.hidden) { dlgKeys.hidden = true; return true; }
     if (tools.cancelTool()) return true;

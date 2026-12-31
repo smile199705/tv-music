@@ -13,9 +13,9 @@
 
   <select id="project-select" title="选择工程" data-i18n-title></select>
 
-  <button id="btn-simple" class="simple-btn" type="button" title="选曲风就能得到一首完整的曲子，不需要懂乐理" data-i18n-title data-i18n>一键成曲</button>
+  <button id="btn-simple" class="simple-btn pro-only" type="button" title="选曲风就能得到一首完整的曲子，不需要懂乐理" data-i18n-title data-i18n>一键成曲</button>
 
-  <div class="group menu-wrap">
+  <div class="group menu-wrap pro-only">
     <button id="btn-menu-file" class="menu-btn" title="文件：新建 / 导入 / 导出 / 版本 / 收藏" data-i18n-title><svg class="ic" aria-hidden="true"><use href="icons.svg#menu"/></svg><span class="btn-txt" data-i18n>文件</span></button>
     <div id="menu-file" class="menu-pop" hidden>
       <button class="mi" id="mi-new" data-i18n>新建工程…</button>
@@ -48,7 +48,7 @@
     </div>
   </div>
 
-  <div class="group transport">
+  <div class="group transport pro-only">
     <button id="btn-play" title="播放 / 暂停（空格键）" data-i18n-title><svg class="ic" aria-hidden="true"><use href="icons.svg#play"/></svg><span class="btn-txt" data-i18n>播放</span></button>
     <button id="btn-stop" title="停止并回到开头（双击回零；按起始键回零）" aria-label="停止并回到开头（双击回零；按起始键回零）" data-i18n-title><svg class="ic" aria-hidden="true"><use href="icons.svg#square"/></svg></button>
     <button id="btn-loop" title="循环播放（L 键）：在标尺上拖动划区间；双击区间清除" aria-label="循环播放（L 键）：在标尺上拖动划区间；双击区间清除" data-i18n-title><svg class="ic" aria-hidden="true"><use href="icons.svg#repeat"/></svg></button>
@@ -59,13 +59,13 @@
     <button id="btn-switch-live" class="follow-btn snapshot-handoff-btn" hidden title="实时引擎已就绪，从当前位置切回实时播放" data-i18n-title data-i18n>切回实时</button>
   </div>
 
-  <div class="group metro-group">
+  <div class="group metro-group pro-only">
     <label class="metro" title="速度（每分钟拍数：回车或失焦提交）" data-i18n-title>♩=<input id="tempo-input" type="number" min="20" max="400" step="0.1"></label>
     <label class="metro metro-chk" title="改速度时音符、书签、自动化一起等比缩放（默认开，编曲软件习惯）；取消勾选 = 仅改谱面" data-i18n-title><input id="tempo-rescale" type="checkbox" checked><span class="chk-txt" data-i18n>跟速</span></label>
     <label class="metro" title="拍号（形如 6/8 / 3/4）" data-i18n-title><input id="sig-input" placeholder="4/4" size="4"></label>
   </div>
 
-  <div class="group editor-group">
+  <div class="group editor-group pro-only">
     <button id="btn-undo" title="撤销一步（快照窗口 · 零新版本）" aria-label="撤销一步（快照窗口 · 零新版本）" data-i18n-title><svg class="ic" aria-hidden="true"><use href="icons.svg#undo-2"/></svg></button>
     <button id="btn-redo" title="重做（快照窗口）" aria-label="重做（快照窗口）" data-i18n-title><svg class="ic" aria-hidden="true"><use href="icons.svg#redo-2"/></svg></button>
     <span class="tb-sep"></span>
@@ -75,15 +75,16 @@
   </div>
 
   <div class="tb-right">
-    <span id="live-warmup-pill" class="live-warmup-pill" hidden title="实时宿主后台热身进度" data-i18n-title></span>
-    <span id="live-operation-pill" class="live-operation-pill" hidden title="实时插件加载状态" data-i18n-title></span>
-    <button id="btn-keys" title="快捷键速查（?）" aria-label="快捷键速查（?）" data-i18n-title><svg class="ic" aria-hidden="true"><use href="icons.svg#keyboard"/></svg></button>
-    <span id="save-state" class="save-state" title="工程保存状态" data-i18n-title>—</span>
+    <button id="btn-mode" type="button" title="简易模式只留做歌、试听、修改、导出；专业模式显示全部工具" data-i18n-title data-i18n>切到专业模式</button>
+    <span id="live-warmup-pill" class="live-warmup-pill pro-only" hidden title="实时宿主后台热身进度" data-i18n-title></span>
+    <span id="live-operation-pill" class="live-operation-pill pro-only" hidden title="实时插件加载状态" data-i18n-title></span>
+    <button id="btn-keys" class="pro-only" title="快捷键速查（?）" aria-label="快捷键速查（?）" data-i18n-title><svg class="ic" aria-hidden="true"><use href="icons.svg#keyboard"/></svg></button>
+    <span id="save-state" class="save-state pro-only" title="工程保存状态" data-i18n-title>—</span>
     <button id="btn-theme" title="切换深/浅（母版双态）" aria-label="切换深/浅（母版双态）" data-i18n-title><svg class="ic" aria-hidden="true"><use href="icons.svg#contrast"/></svg></button>
     <div class="menu-wrap">
       <button id="btn-menu-set" class="menu-btn" title="设置（输出 / 主题 / 版本留存 / 对话）" aria-label="设置（输出 / 主题 / 版本留存 / 对话）" data-i18n-title><svg class="ic" aria-hidden="true"><use href="icons.svg#settings"/></svg></button>
       <div id="menu-set" class="menu-pop right" hidden>
-        <div class="set-group"><div class="sg-t" data-i18n>音频输出</div>
+        <div class="set-group pro-only"><div class="sg-t" data-i18n>音频输出</div>
           <div class="set-row"><label data-i18n>输出</label>
             <select id="set-out" title="系统共享不抢浏览器视频声音；独占模式提供更低延迟且切屏自动释放声卡" data-i18n-title>
               <option value="shared" data-i18n>系统共享（默认 · 切屏无冲突）</option>
@@ -108,7 +109,7 @@
             <select id="set-ui-scale"><option value="0.9">90%</option><option value="1" data-i18n>100%（默认）</option><option value="1.15">115%</option><option value="1.3">130%</option></select>
           </div>
         </div>
-        <div class="set-group"><div class="sg-t" data-i18n>编辑</div>
+        <div class="set-group pro-only"><div class="sg-t" data-i18n>编辑</div>
           <div class="set-row"><label data-i18n>音符循环</label>
             <input id="set-note-loop" type="checkbox" title="拖动片段右缘延伸时重复音符（默认关）" data-i18n-title>
             <span class="muted small" data-i18n>片段延伸时循环音符</span>
@@ -120,7 +121,7 @@
             </select>
           </div>
         </div>
-        <div class="set-group"><div class="sg-t" data-i18n>版本留存</div>
+        <div class="set-group pro-only"><div class="sg-t" data-i18n>版本留存</div>
           <div class="set-row"><label data-i18n>自动收藏</label>
             <input id="set-rt-iters" type="number" min="1" max="9999" step="1" title="迭代阈值（轮）" data-i18n-title>
             <span class="muted small" data-i18n>轮迭代后自动收藏</span>
@@ -163,13 +164,13 @@
           </div>
           <div class="set-hint" id="set-llm-status"></div>
         </div>
-        <div class="set-group" id="set-locations-group">
+        <div class="set-group pro-only" id="set-locations-group">
           <div class="sg-t" data-i18n>常用目录</div>
           <div class="set-hint" id="set-locations-status" role="status" data-i18n>本机目录快捷表</div>
           <div class="set-row"><button id="set-locations-refresh" type="button" data-i18n>刷新列表</button></div>
           <div id="set-locations-list" aria-live="polite"></div>
         </div>
-        <div class="set-foot" data-i18n>留存设置改动即生效 · 对话设置改完点「保存」</div>
+        <div class="set-foot pro-only" data-i18n>留存设置改动即生效 · 对话设置改完点「保存」</div>
       </div>
     </div>
   </div>
@@ -377,7 +378,7 @@
 </section>
 
 <div id="dlg-simple" class="dlg-wrap" hidden>
-  <div class="dlg" role="dialog" aria-modal="true" aria-label="一键成曲">
+  <div id="sp-panel" class="dlg" role="dialog" aria-modal="true" aria-label="一键成曲">
     <div class="dlg-hd" data-i18n>一键成曲</div>
     <div class="dlg-body">
       <div id="sp-form" class="sp-form">
@@ -398,13 +399,14 @@
       </div>
       <div id="sp-run" hidden>
         <ol id="sp-steps" class="sp-steps" aria-live="polite"></ol>
-        <div class="dlg-hint" data-i18n>一般不到一分钟。可以放到后台，不影响你做别的。</div>
+        <div class="dlg-hint"><span data-i18n>一般不到一分钟。</span><span class="pro-only" data-i18n>可以放到后台，不影响你做别的。</span></div>
       </div>
       <div id="sp-done" class="sp-form" hidden>
         <b id="sp-title"></b>
         <audio id="sp-audio" controls preload="auto"></audio>
         <div id="sp-summary" class="dlg-hint"></div>
         <ul id="sp-notes" class="sp-notes"></ul>
+        <div id="sp-change" class="sp-form">
         <div class="sp-q" data-i18n>哪里不满意？说一句，只改你说的地方</div>
         <div class="sp-say">
           <input type="text" id="sp-text" maxlength="200" placeholder="比如：副歌更热闹" data-i18n-placeholder aria-label="想怎么改">
@@ -412,6 +414,7 @@
           <button id="sp-undo" type="button" data-i18n hidden>退回上一步</button>
         </div>
         <div id="sp-examples" class="sp-examples"></div>
+        </div>
         <div id="sp-saved" class="sp-saved" hidden>
           <span data-i18n>已导出音频文件：</span><code id="sp-path"></code>
           <button id="sp-open-dir" type="button" data-i18n>打开所在文件夹</button>

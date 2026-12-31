@@ -981,6 +981,19 @@ body.chat-resizing { cursor: col-resize; user-select: none; }
 /* ---- 一键成曲 ---- */
 .simple-btn { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; white-space: nowrap; }
 .simple-btn:hover { background: var(--accent); opacity: 0.92; }
+/* 简易模式：一键成曲面板铺满主区域。专业界面只是看不见，仍占着原来的位置——画布尺寸不变，切回去不用重排 */
+body[data-mode="simple"] .pro-only { display: none !important; }
+body[data-mode="simple"] { overflow: hidden; }
+body[data-mode="simple"] #topbar { grid-column: 1; grid-row: 1; }
+body[data-mode="simple"] #layout { grid-column: 1; grid-row: 2; visibility: hidden; }
+body[data-mode="simple"] #dock { grid-column: 1; grid-row: 3; visibility: hidden; }
+body[data-mode="simple"] #statusbar { grid-column: 1; grid-row: 4; visibility: hidden; }
+body[data-mode="simple"] #layout *, body[data-mode="simple"] #dock * { visibility: hidden; }
+body[data-mode="simple"] #dlg-simple {
+  position: relative; inset: auto; z-index: 30;
+  grid-row: 2 / -1; grid-column: 1; min-height: 0; background: var(--bg);
+}
+body[data-mode="simple"] #sp-panel { width: min(680px, 100%); max-height: 100%; border-color: var(--border); box-shadow: none; }
 .sp-form { display: flex; flex-direction: column; gap: 8px; }
 .sp-q { font-weight: 600; margin-top: 4px; }
 .sp-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
