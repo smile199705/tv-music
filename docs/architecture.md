@@ -35,7 +35,7 @@
 | `tsov/agent/` | 自建 Agent Loop、工具注册表与技能体系（`loop.py`、`tools.py`、`tools_compose.py`、`skills.py`） |
 | `tsov/agents.py` | 多角色与编曲人格配置及构造入口 |
 | `tsov/arrange/` | 伴奏编曲管线（和声、织体、风格库、生成与回写：`generate.py`、`apply.py`） |
-| `tsov/simple/` | 一键成曲：选项 → 段落、主旋律、配器、平衡的合并命令（`plan.py`、`melody.py`、`balance.py`、`compose.py`） |
+| `tsov/simple/` | 一键成曲：选项 → 段落、主旋律、配器、平衡的合并命令；「再说一句」只改一处（`plan.py`、`melody.py`、`balance.py`、`compose.py`、`intent.py`、`refine.py`、`recipe.py`） |
 | `tsov/analysis/` | 乐谱/参考曲理解、语义数据集构建与 LLM 分析改谱（`moss.py`、`dataset.py`、`edit.py`） |
 | `tsov/tune/` | 人声/旋律精细修音与参数化调整流程 |
 | `tsov/chain/` | 效果链与处理链编排执行器（`runner.py`、`apply.py`、`tools.py`） |

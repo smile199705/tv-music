@@ -6,7 +6,9 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+import copy
+import random
+from dataclasses import asdict, dataclass, field, replace
 
 from ..arrange.apply import build_arrange_commands
 from ..arrange.decide import decide_quick
@@ -30,9 +32,10 @@ class Composition:
     batch_ts: str | None = None              # 配器批次（落地后由调用方标记已采用）
     ai_used: bool = False
     notes: list[str] = field(default_factory=list)      # 给用户看的说明（降级、来源）
+    recipe: dict | None = None                # 这首歌是怎么来的（供「再说一句」只改一处）
 
 
-def _try(score, commands: list[dict]):
+def apply_trial(score, commands: list[dict]):
     """命令在副本上执行；任何一条被拒即抛错（自产命令不该有被拒的）。"""
     eb = EditBatch(label="一键成曲试算")
     for c in commands:
@@ -75,10 +78,26 @@ def add_fills(plan: dict, facts: dict, lib: PatternLibrary) -> None:
                 break
 
 
+def vary(plan: dict, lib: PatternLibrary, seed: int) -> None:
+    """按种子把一部分弹法换成能量相近的另一种（不让乐器凭空出现或消失）。"""
+    rng = random.Random(f"vary|{seed}")
+    for role, secs in sorted(plan["roles"].items()):
+        variants = lib.role(role)["variants"]
+        live = sorted(v for v, d in variants.items()
+                      if d.get("melody_offset") is None and any(e[-1] != "rest" for e in d.get("events") or []))
+        swap = {v: rng.choice([w for w in live if abs(variants[w]["energy"] - variants[v]["energy"]) <= 1])
+                for v in live}
+        for entry in secs.values():
+            entry["variant"] = swap.get(entry["variant"], entry["variant"])
+
+
 def compose(root, score, *, name: str, style: str, mood: str, duration_sec: int, seed: int,
             open_renderer, source: MelodySource | None = None, progress=lambda step: None,
-            llm_key: str | None = None) -> Composition:
-    """产出合并命令。progress(step)：structure / melody / arrange / balance。"""
+            llm_key: str | None = None, lead: str | None = None, speed: float = 1.0) -> Composition:
+    """产出合并命令。progress(step)：structure / melody / arrange / balance。
+
+    lead / speed：「换一版」时沿用用户说过的主旋律音色和快慢。
+    """
     progress("structure")
     if source is None:
         plan = build_plan(style, mood=mood, duration_sec=duration_sec, seed=seed)
@@ -87,7 +106,12 @@ def compose(root, score, *, name: str, style: str, mood: str, duration_sec: int,
                               bars=source.bars)
 
     progress("melody")
-    out = Composition(plan=plan, commands=[])
+    if lead:                                     # 换一版时沿用用户挑过的主旋律音色
+        plan.style = replace(plan.style, program=lead)
+    out = Composition(plan=plan, commands=[], recipe={
+        "style": plan.style.id, "mood": plan.mood, "duration": int(duration_sec), "seed": plan.seed,
+        "strength": plan.strength, "speed": float(speed),
+        "source": asdict(source) if source else None, "key": None, "chords": None, "roles": None})
     song = None
     if source is None:
         song = write_song(plan)
@@ -97,7 +121,7 @@ def compose(root, score, *, name: str, style: str, mood: str, duration_sec: int,
         extra = f"，其余 {source.skipped_tracks} 条音轨没有使用" if source.skipped_tracks else ""
         out.notes.append(f"主旋律取自乐谱里的「{source.track_name}」{extra}")
     out.commands = base_commands(score, plan, melody)
-    work = _try(score, out.commands)
+    work = apply_trial(score, out.commands)
 
     progress("arrange")
     targets = [target_db(None, None)]
@@ -115,21 +139,29 @@ def compose(root, score, *, name: str, style: str, mood: str, duration_sec: int,
             out.notes.append("伴奏的编排由 AI 挑选")
         else:
             out.notes.append(f"这次没有用上 AI，伴奏用的是内置编曲方案（原因：{stats['errors'][0]}）")
+            if source is not None:               # 旋律固定、又没有 AI：靠换弹法让每一版不一样
+                vary(choice, lib, seed)
         add_fills(choice, facts, lib)
         batch = generate_batch(root, work, pack=plan.style.id, strength=plan.strength, name=name,
                                facts=facts, library=lib, plan=choice)
         out.batch_ts = batch["batch_ts"]
         cmds = build_arrange_commands(list(work.tracks), specs=batch["tracks"], anchor_track=0)["commands"]
-        work = _try(work, cmds)
+        work = apply_trial(work, cmds)
         out.commands += cmds
         targets += [target_db(s["role"], lib.role(s["role"])) for s in batch["tracks"]]
+        out.recipe.update(key=facts["key"], chords=facts["chords"]["per_bar"], roles=copy.deepcopy(choice["roles"]))
     except Exception as e:  # noqa: BLE001 —— 配器失败仍交付主旋律，如实说明
         out.notes.append(f"伴奏没有做成，这次只有主旋律（原因：{e}）")
+
+    if abs(speed - 1.0) > 1e-6:
+        cmds = [{"op": "set_tempo_remap", "value": {"tempo": round(min(400.0, max(20.0, plan.tempo * speed)), 3)}}]
+        work = apply_trial(work, cmds)
+        out.commands += cmds
 
     progress("balance")
     try:
         cmds = balance_commands(work, targets, open_renderer)
-        _try(work, cmds)
+        apply_trial(work, cmds)
         out.commands += cmds
     except Exception as e:  # noqa: BLE001
         out.notes.append(f"音量没有自动调好，可能有的乐器偏响或偏轻（原因：{e}）")

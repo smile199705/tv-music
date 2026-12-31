@@ -157,6 +157,18 @@ def build_plan(style_id: str, *, mood: str, duration_sec: int, seed: int) -> Son
                     bar_seconds(tempo, style.meter), per, _sections(units, per))
 
 
+def mood_tempo(style_id: str, mood: str) -> float:
+    """整首换情绪时的目标速度（曲风速度区间里该情绪的位置）。"""
+    style = get_style(style_id)
+    _mood(mood)
+    lo, hi = style.bpm
+    return float(round(lo + (hi - lo) * _TEMPO_POS[mood]))
+
+
+def mood_strength(mood: str) -> str:
+    return _STRENGTH[_mood(mood)]
+
+
 def plan_for_score(style_id: str, *, mood: str, seed: int, tempo: float, meter: str, bars: int) -> SongPlan:
     """已有乐谱：速度、拍号、长度都跟谱走，只按句数自动划分段落。"""
     style = get_style(style_id)

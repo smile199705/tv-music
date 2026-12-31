@@ -186,6 +186,9 @@ export const api = {
     if (opts.file) fd.append('file', opts.file, opts.file.name);
     return req('/api/projects/' + encodeURIComponent(name) + '/simple/compose', { method: 'POST', body: fd });
   },
+  simpleRefine: (name, text) => post('/api/projects/' + encodeURIComponent(name) + '/simple/refine', { text }),
+  simpleAgain: (name) => post('/api/projects/' + encodeURIComponent(name) + '/simple/again'),
+  simpleSong: (name) => req('/api/projects/' + encodeURIComponent(name) + '/simple/song'),
   simpleProgress: (name) => req('/api/projects/' + encodeURIComponent(name) + '/simple/progress'),
   importMidiUpload: (name, file) => {
     const fd = new FormData();

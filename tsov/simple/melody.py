@@ -54,6 +54,11 @@ _VEL = {"intro": 0.58, "verse": 0.68, "pre": 0.74, "chorus": 0.84, "interlude": 
 _MOOD_VEL = {"gentle": 0.9, "standard": 1.0, "energetic": 1.08}
 
 
+def mood_velocity(mood: str) -> float:
+    """情绪 → 主旋律整体力度的倍数。"""
+    return _MOOD_VEL[mood]
+
+
 @dataclass
 class Song:
     key: str

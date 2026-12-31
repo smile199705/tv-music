@@ -405,6 +405,13 @@
         <audio id="sp-audio" controls preload="auto"></audio>
         <div id="sp-summary" class="dlg-hint"></div>
         <ul id="sp-notes" class="sp-notes"></ul>
+        <div class="sp-q" data-i18n>哪里不满意？说一句，只改你说的地方</div>
+        <div class="sp-say">
+          <input type="text" id="sp-text" maxlength="200" placeholder="比如：副歌更热闹" data-i18n-placeholder aria-label="想怎么改">
+          <button id="sp-refine" type="button" data-i18n>改一改</button>
+          <button id="sp-undo" type="button" data-i18n hidden>退回上一步</button>
+        </div>
+        <div id="sp-examples" class="sp-examples"></div>
         <div id="sp-saved" class="sp-saved" hidden>
           <span data-i18n>已导出音频文件：</span><code id="sp-path"></code>
           <button id="sp-open-dir" type="button" data-i18n>打开所在文件夹</button>
@@ -415,6 +422,7 @@
     <div class="dlg-ft">
       <button id="sp-close" type="button" data-i18n>关闭</button>
       <button id="sp-again" type="button" data-i18n hidden>再做一首</button>
+      <button id="sp-variant" type="button" title="风格和情绪不变，重新写一版" data-i18n data-i18n-title hidden>换一版</button>
       <button id="sp-export" type="button" class="primary" data-i18n hidden>满意，导出</button>
       <button id="sp-start" type="button" class="primary" data-i18n>开始生成</button>
     </div>

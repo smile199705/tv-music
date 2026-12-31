@@ -993,6 +993,10 @@ body.chat-resizing { cursor: col-resize; user-select: none; }
 #sp-audio { width: 100%; }
 .sp-notes { margin: 0; padding-left: 18px; color: var(--muted); font-size: var(--fs-sm); }
 .sp-notes:empty { display: none; }
+.sp-say { display: flex; gap: 8px; }
+.sp-say input { flex: 1; min-width: 0; }
+.sp-examples { display: flex; flex-wrap: wrap; gap: 6px; }
+.sp-examples button { font-size: var(--fs-sm); color: var(--muted); padding: 2px 8px; }
 .sp-saved { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: var(--fs-sm); }
 .sp-saved code { overflow-wrap: anywhere; }
 .sp-form[hidden], .sp-saved[hidden] { display: none; }

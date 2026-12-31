@@ -12,6 +12,7 @@ import soundfile as sf
 from fastapi.testclient import TestClient
 
 import tsov.arrange.decide as decide_mod
+import tsov.simple.intent as intent_mod
 import tsov.webapp.routes.simple as simple_routes
 from tsov import staging
 from tsov.web import create_app
@@ -31,6 +32,7 @@ def env(monkeypatch):
     d = Path("output") / f"simpleweb-{uuid.uuid4().hex[:10]}"
     d.mkdir(parents=True)
     monkeypatch.setattr(decide_mod, "resolve_api_key", lambda *a, **k: "")
+    monkeypatch.setattr(intent_mod, "resolve_api_key", lambda *a, **k: "")      # 测试绝不联网
     monkeypatch.setattr(simple_routes, "StemRenderer", lambda engine, root, score: FakeRenderer(score))
     monkeypatch.setattr(simple_routes, "_render_preview", _fake_preview)
     app = create_app(output_dir=d)
