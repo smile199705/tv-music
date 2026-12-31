@@ -17,6 +17,9 @@ from ..core.score import parse_time_signature
 from . import harmony as _harmony
 from .library import PatternLibrary, load_patterns
 
+# 小节归属容差（单位：小节）：书签/音符落盘只留 6 位小数，速度除不尽时边界会差 ~1e-7 小节
+_BAR_EPS = 1e-4
+
 # 段标签关键词 → 段型（顺序即优先级）
 _KIND_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("intro", ("intro", "前奏", "序曲", "prelude", "opening")),
@@ -101,7 +104,7 @@ def build_arrange_facts(score, *, pack: str, strength: str = "standard", melody_
         raise ValueError(f"旋律轨无音符：track[{mi}] {str(getattr(mtrack, 'name', '') or '')!r}——先录一条旋律再配器")
 
     total = float(max(n.end for n in notes))
-    n_bars = max(1, int(math.ceil(total / bar_sec - 1e-9)))
+    n_bars = max(1, int(math.ceil(total / bar_sec - _BAR_EPS)))
     bars = [{"i": b + 1, "start": round(b * bar_sec, 9), "end": round((b + 1) * bar_sec, 9)}
             for b in range(n_bars)]
 
@@ -126,8 +129,8 @@ def build_arrange_facts(score, *, pack: str, strength: str = "standard", melody_
             kind, src = "full", "synthetic"
         else:
             kind, src = classify_section(label)
-        sb = max(1, int(math.floor(s / bar_sec + 1e-9)) + 1)
-        eb = min(n_bars, max(sb, int(math.ceil(e / bar_sec - 1e-9))))
+        sb = max(1, int(math.floor(s / bar_sec + _BAR_EPS)) + 1)
+        eb = min(n_bars, max(sb, int(math.ceil(e / bar_sec - _BAR_EPS))))
         n_sec = sum(1 for n in notes if s <= n.start < e)
         sections.append({"index": idx, "label": label or f"段{idx + 1}", "kind": kind,
                          "kind_source": src, "synthetic": synthetic,

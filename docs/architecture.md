@@ -15,7 +15,7 @@
 | L3 | `primitives` | 底层专业能力原语（DSP 转录 / 离线渲染 / MIDI / LLM 客户端 / 音源与模板卡） |
 | L4 | `foundation` | 零业务底座与纯数据模型（`Score`/`Track`/`Note`、环境加载）；**禁止依赖任何上层或宿主状态** |
 
-## 2. Python 核心域与入口速查（25 顶层模块）
+## 2. Python 核心域与入口速查（26 顶层模块）
 
 ### L0 · `entry`（入口编排层）
 
@@ -35,6 +35,7 @@
 | `tsov/agent/` | 自建 Agent Loop、工具注册表与技能体系（`loop.py`、`tools.py`、`tools_compose.py`、`skills.py`） |
 | `tsov/agents.py` | 多角色与编曲人格配置及构造入口 |
 | `tsov/arrange/` | 伴奏编曲管线（和声、织体、风格库、生成与回写：`generate.py`、`apply.py`） |
+| `tsov/simple/` | 一键成曲：选项 → 段落、主旋律、配器、平衡的合并命令（`plan.py`、`melody.py`、`balance.py`、`compose.py`） |
 | `tsov/analysis/` | 乐谱/参考曲理解、语义数据集构建与 LLM 分析改谱（`moss.py`、`dataset.py`、`edit.py`） |
 | `tsov/tune/` | 人声/旋律精细修音与参数化调整流程 |
 | `tsov/chain/` | 效果链与处理链编排执行器（`runner.py`、`apply.py`、`tools.py`） |

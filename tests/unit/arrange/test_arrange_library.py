@@ -6,7 +6,8 @@ from tsov.agent.tools_compose import _DRUM_PATTERNS
 from tsov.arrange.library import (available_packs, check_event, load_patterns, parse_token,
                                   token_ok, validate_patterns)
 
-PACKS = ["wotaiko-fast-6-8", "edm-electro-4-4", "pop-band-standard"]
+PACKS = ["wotaiko-fast-6-8", "edm-electro-4-4", "pop-band-standard",
+         "piano-ballad-duet", "rock-band", "orchestral-basic"]
 
 
 # ---------------------------------------------------------------------------

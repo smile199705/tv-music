@@ -178,6 +178,15 @@ export const api = {
   /* M-V8 E5：MIDI 导入（双来源，与音频入库同模式） */
   importMidiPath: (name, path, label) =>
     post('/api/projects/' + encodeURIComponent(name) + '/midi/import', { path, name: label || null }),
+  /* 一键成曲 */
+  simpleOptions: () => req('/api/simple/options'),
+  simpleCompose: (name, opts) => {
+    const fd = new FormData();
+    for (const k of ['style', 'mood', 'duration']) fd.append(k, String(opts[k]));
+    if (opts.file) fd.append('file', opts.file, opts.file.name);
+    return req('/api/projects/' + encodeURIComponent(name) + '/simple/compose', { method: 'POST', body: fd });
+  },
+  simpleProgress: (name) => req('/api/projects/' + encodeURIComponent(name) + '/simple/progress'),
   importMidiUpload: (name, file) => {
     const fd = new FormData();
     fd.append('file', file, file.name);

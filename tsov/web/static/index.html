@@ -13,6 +13,8 @@
 
   <select id="project-select" title="选择工程" data-i18n-title></select>
 
+  <button id="btn-simple" class="simple-btn" type="button" title="选曲风就能得到一首完整的曲子，不需要懂乐理" data-i18n-title data-i18n>一键成曲</button>
+
   <div class="group menu-wrap">
     <button id="btn-menu-file" class="menu-btn" title="文件：新建 / 导入 / 导出 / 版本 / 收藏" data-i18n-title><svg class="ic" aria-hidden="true"><use href="icons.svg#menu"/></svg><span class="btn-txt" data-i18n>文件</span></button>
     <div id="menu-file" class="menu-pop" hidden>
@@ -237,7 +239,8 @@
           <h1 class="hero-title" data-i18n>哼一段，得到可编辑的完整工程</h1>
           <p class="hero-trust" data-i18n>音频与工程全部留在本地，仅在对话时向你配置的大模型发送摘要</p>
           <div class="hero-primary">
-            <button id="hero-hum" class="hero-cta primary" type="button" data-i18n>哼一段</button>
+            <button id="hero-simple" class="hero-cta primary" type="button" data-i18n>一键成曲</button>
+            <button id="hero-hum" class="hero-cta" type="button" data-i18n>哼一段</button>
             <button id="hero-demo" class="hero-cta" type="button" data-i18n>新建示例工程</button>
           </div>
           <div class="hero-secondary">
@@ -372,6 +375,51 @@
     <div class="dock-pane" id="dock-chain"></div>
   </div>
 </section>
+
+<div id="dlg-simple" class="dlg-wrap" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-label="一键成曲">
+    <div class="dlg-hd" data-i18n>一键成曲</div>
+    <div class="dlg-body">
+      <div id="sp-form" class="sp-form">
+        <div class="sp-q" data-i18n>想要什么风格？</div>
+        <div id="sp-styles" class="sp-cards"></div>
+        <div class="sp-q" data-i18n>什么情绪？</div>
+        <div id="sp-moods" class="sp-cards"></div>
+        <div class="sp-q" data-i18n>有自己的旋律吗？</div>
+        <div id="sp-sources" class="sp-cards"></div>
+        <div id="sp-file-row" hidden>
+          <input type="file" id="sp-file" accept=".mid,.midi,audio/midi,audio/x-midi" aria-label="选择乐谱文件">
+          <div class="dlg-hint" data-i18n>支持 .mid 乐谱文件。会挑出其中的主旋律重新配器，速度和长度跟着乐谱走。</div>
+        </div>
+        <div id="sp-duration-row">
+          <div class="sp-q" data-i18n>要多长？</div>
+          <div id="sp-durations" class="sp-cards"></div>
+        </div>
+      </div>
+      <div id="sp-run" hidden>
+        <ol id="sp-steps" class="sp-steps" aria-live="polite"></ol>
+        <div class="dlg-hint" data-i18n>一般不到一分钟。可以放到后台，不影响你做别的。</div>
+      </div>
+      <div id="sp-done" class="sp-form" hidden>
+        <b id="sp-title"></b>
+        <audio id="sp-audio" controls preload="auto"></audio>
+        <div id="sp-summary" class="dlg-hint"></div>
+        <ul id="sp-notes" class="sp-notes"></ul>
+        <div id="sp-saved" class="sp-saved" hidden>
+          <span data-i18n>已导出音频文件：</span><code id="sp-path"></code>
+          <button id="sp-open-dir" type="button" data-i18n>打开所在文件夹</button>
+        </div>
+      </div>
+      <div id="sp-error" class="sp-error" role="alert" hidden></div>
+    </div>
+    <div class="dlg-ft">
+      <button id="sp-close" type="button" data-i18n>关闭</button>
+      <button id="sp-again" type="button" data-i18n hidden>再做一首</button>
+      <button id="sp-export" type="button" class="primary" data-i18n hidden>满意，导出</button>
+      <button id="sp-start" type="button" class="primary" data-i18n>开始生成</button>
+    </div>
+  </div>
+</div>
 
 <div id="dlg-export" class="dlg-wrap" hidden>
   <div class="dlg">

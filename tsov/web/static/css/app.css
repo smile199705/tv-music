@@ -978,6 +978,26 @@ body.chat-resizing { cursor: col-resize; user-select: none; }
 #set-llm-model-desc { color: var(--muted); }
 .set-foot { border-top: 1px solid var(--border); padding: 6px 10px 2px; text-align: right; color: var(--faint); font-size: var(--fs-xs); }
 
+/* ---- 一键成曲 ---- */
+.simple-btn { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; white-space: nowrap; }
+.simple-btn:hover { background: var(--accent); opacity: 0.92; }
+.sp-form { display: flex; flex-direction: column; gap: 8px; }
+.sp-q { font-weight: 600; margin-top: 4px; }
+.sp-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.sp-card { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; height: auto; padding: 8px 10px; text-align: left; white-space: normal; border: 1px solid var(--border); border-radius: var(--r-card); }
+.sp-card span { color: var(--muted); font-size: var(--fs-xs); line-height: 1.4; }
+.sp-card[aria-pressed="true"], .sp-card[aria-pressed="true"]:hover { border-color: var(--accent-ink); background: var(--accent-soft); }
+.sp-steps { list-style: none; margin: 0; padding: 4px 0; display: flex; flex-direction: column; gap: 8px; color: var(--faint); }
+.sp-steps .done { color: var(--ok); }
+.sp-steps .now { color: var(--text); font-weight: 600; }
+#sp-audio { width: 100%; }
+.sp-notes { margin: 0; padding-left: 18px; color: var(--muted); font-size: var(--fs-sm); }
+.sp-notes:empty { display: none; }
+.sp-saved { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: var(--fs-sm); }
+.sp-saved code { overflow-wrap: anywhere; }
+.sp-form[hidden], .sp-saved[hidden] { display: none; }
+.sp-error { color: var(--err); overflow-wrap: anywhere; }
+
 /* ---- 三级弹窗（导出 / 恢复收藏） ---- */
 .dlg-wrap {
   position: fixed; inset: 0; z-index: 90;

@@ -808,9 +808,9 @@ def test_live_web_static_contracts():
 
     assert 'id="set-live-block-size"' in html
     assert 'value="132"' in html and 'value="256"' in html and 'value="512"' in html
-    assert "132 样本 (3.0 ms · 极限低延迟)" in html
-    assert "256 样本 (5.8 ms · 推荐默认)" in html
-    assert "512 样本 (11.6 ms · 高抗抖动)" in html
+    assert "132 样本（3.0 毫秒 · 极限低延迟）" in html
+    assert "256 样本（5.8 毫秒 · 推荐默认）" in html
+    assert "512 样本（11.6 毫秒 · 高抗抖动）" in html
     assert "liveStatus: (project)" in api_js
     assert "setLiveBlockSize: (blockSize)" in api_js
     assert "blockSize: store.liveBlockSize || 256" in state_js

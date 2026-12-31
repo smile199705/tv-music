@@ -1,0 +1,144 @@
+{
+ "pack": "piano-ballad-duet",
+ "meter": "4/4",
+ "grids_per_bar": 16,
+ "description": "抒情钢琴的机读模式库：钢琴分解织体为主体，副歌叠弦乐铺底；主旋律由独立旋律轨承担。",
+ "sources": ["presets/arrangements/piano-ballad-duet.json —— 各角色 pattern_notes（本库为其机读化）"],
+ "energy_tiers": {
+  "1": {
+   "label": "收",
+   "vel_scale": 0.85
+  },
+  "2": {
+   "label": "标准",
+   "vel_scale": 1.0
+  },
+  "3": {
+   "label": "满",
+   "vel_scale": 1.12
+  }
+ },
+ "strengths": {
+  "soft": 0.9,
+  "standard": 1.0,
+  "full": 1.1
+ },
+ "section_crash": null,
+ "roles": {
+  "piano": {
+   "title": "钢琴（伴奏主体）",
+   "gm_program": 0,
+   "register": ["C2", "C6"],
+   "velocity_range": [40, 95],
+   "pan": -0.15,
+   "level_hint_db": -3,
+   "default": {
+    "intro": "arp8",
+    "verse": "arp8",
+    "pre": "arp8",
+    "chorus": "flow16",
+    "bridge": "sparse",
+    "interlude": "arp8",
+    "outro": "sparse",
+    "full": "arp8"
+   },
+   "variants": {
+    "sparse": {
+     "desc": "左手长根音 + 右手整小节和弦（最安静）",
+     "energy": 1,
+     "melody_offset": null,
+     "events": [[1, 16, 0.6, "root-12"], [1, 16, 0.45, "chord"]]
+    },
+    "arp8": {
+     "desc": "左手根音/五度长音 + 右手八分分解（主歌）",
+     "energy": 2,
+     "melody_offset": null,
+     "events": [[1, 8, 0.65, "root-12"], [9, 8, 0.55, "fifth-12"], [1, 2, 0.5, "root"], [3, 2, 0.45, "fifth"], [5, 2, 0.5, "octave"], [7, 2, 0.45, "fifth"], [9, 2, 0.5, "third"], [11, 2, 0.45, "fifth"], [13, 2, 0.5, "octave"], [15, 2, 0.45, "fifth"]]
+    },
+    "flow16": {
+     "desc": "副歌：左手根音五度 + 右手十六分流动分解",
+     "energy": 3,
+     "melody_offset": null,
+     "events": [[1, 8, 0.75, "root-12"], [9, 8, 0.65, "fifth-12"], [1, 1, 0.62, "root"], [2, 1, 0.46, "third"], [3, 1, 0.46, "fifth"], [4, 1, 0.46, "octave"], [5, 1, 0.62, "fifth"], [6, 1, 0.46, "third"], [7, 1, 0.46, "fifth"], [8, 1, 0.46, "octave"], [9, 1, 0.62, "root"], [10, 1, 0.46, "third"], [11, 1, 0.46, "fifth"], [12, 1, 0.46, "octave"], [13, 1, 0.62, "fifth"], [14, 1, 0.46, "third"], [15, 1, 0.46, "fifth"], [16, 1, 0.46, "octave"]]
+    }
+   }
+  },
+  "solo_lead": {
+   "title": "独奏旋律（人声替代：小提琴/大提琴/长笛/合成人声）",
+   "gm_program": 40,
+   "register": ["G3", "E6"],
+   "velocity_range": [60, 105],
+   "pan": 0.0,
+   "level_hint_db": 0,
+   "default": {
+    "intro": "off",
+    "verse": "off",
+    "pre": "off",
+    "chorus": "off",
+    "bridge": "off",
+    "interlude": "off",
+    "outro": "off",
+    "full": "off"
+   },
+   "variants": {
+    "off": {
+     "desc": "不出现（让位）",
+     "energy": 1,
+     "melody_offset": null,
+     "events": [[1, 2, 0.5, "rest"]]
+    },
+    "unison": {
+     "desc": "与主旋律同度齐奏",
+     "energy": 2,
+     "melody_offset": 0,
+     "events": []
+    },
+    "unison_high": {
+     "desc": "高八度齐奏主旋律",
+     "energy": 3,
+     "melody_offset": 12,
+     "events": []
+    }
+   }
+  },
+  "strings_pad": {
+   "title": "弦乐铺底（副歌铺底，可选）",
+   "gm_program": 49,
+   "register": ["C3", "C6"],
+   "velocity_range": [40, 70],
+   "pan": 0.0,
+   "level_hint_db": -20,
+   "default": {
+    "intro": "off",
+    "verse": "off",
+    "pre": "sustain",
+    "chorus": "sustain_high",
+    "bridge": "sustain",
+    "interlude": "sustain",
+    "outro": "sustain",
+    "full": "off"
+   },
+   "variants": {
+    "off": {
+     "desc": "不出现（让位）",
+     "energy": 1,
+     "melody_offset": null,
+     "events": [[1, 2, 0.5, "rest"]]
+    },
+    "sustain": {
+     "desc": "整小节长和弦",
+     "energy": 1,
+     "melody_offset": null,
+     "events": [[1, 16, 0.55, "chord"]]
+    },
+    "sustain_high": {
+     "desc": "长和弦叠高八度层",
+     "energy": 2,
+     "melody_offset": null,
+     "events": [[1, 16, 0.6, "chord"], [1, 16, 0.42, "root+12"]]
+    }
+   }
+  }
+ },
+ "fills": {}
+}

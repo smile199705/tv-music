@@ -29,7 +29,9 @@ GM_PROGRAMS = {
     "guitar_distortion": 30,
     "bass": 33,      # Electric Bass (finger)
     "synth_bass": 38,  # Synth Bass 1
+    "bass_pick": 34,   # Electric Bass (pick) —— 摇滚配器角色
     "strings": 48,   # String Ensemble 1
+    "strings_slow": 49,  # String Ensemble 2（慢起音）—— 抒情/管弦配器角色
     "choir": 52,     # Choir Aahs（2026-10-21 增补：咏叹试听人声占位）
     "voice_oohs": 53,  # Voice Oohs（2026-10-21 增补）
     # 管弦乐单件（2026-09-21 增补 · geyun 接口测试预置；纯新增、不改旧名）
@@ -47,6 +49,7 @@ GM_PROGRAMS = {
     "trumpet": 56,      # GM#57 Trumpet
     "trombone": 57,     # GM#58 Trombone
     "organ": 16,       # Drawbar Organ
+    "organ_rock": 18,  # Rock Organ —— 摇滚配器角色
     "brass": 61,       # Brass Section
     "synth_lead": 81,  # Lead 2 (sawtooth)
     "synth_lead_square": 80,   # Lead 1 (square)

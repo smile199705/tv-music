@@ -31,6 +31,7 @@ LAYER_BY_TOP_LEVEL = {
     "agent": 1,
     "agents": 1,
     "arrange": 1,
+    "simple": 1,
     "analysis": 1,
     "tune": 1,
     "chain": 1,

@@ -71,7 +71,8 @@ def test_generate_packs_list_get(env):
     name = _make_project(env)
     # packs 目录
     packs = env["client"].get(f"/api/projects/{name}/arrange/packs").json()
-    assert [p["pack"] for p in packs["packs"]] == ["edm-electro-4-4", "pop-band-standard", "wotaiko-fast-6-8"]
+    assert [p["pack"] for p in packs["packs"]] == ["edm-electro-4-4", "orchestral-basic", "piano-ballad-duet", "pop-band-standard",
+                                                 "rock-band", "wotaiko-fast-6-8"]
     # generate（真跑，离线默认计划）
     r = env["client"].post(f"/api/projects/{name}/arrange/generate",
                            json={"pack": "wotaiko-fast-6-8"})

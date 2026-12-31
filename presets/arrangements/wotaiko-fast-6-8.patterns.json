@@ -51,7 +51,7 @@
       }
     },
     "synth_lead": {
-      "title": "合成器 Lead（齐奏/副旋律）",
+      "title": "合成器主音（齐奏/副旋律）",
       "gm_program": 81,
       "register": ["C4", "C6"],
       "velocity_range": [70, 108],
@@ -80,7 +80,7 @@
       }
     },
     "synth_pad": {
-      "title": "合成器 Pad（长音铺底）",
+      "title": "合成器铺底（长音铺底）",
       "gm_program": 89,
       "register": ["C4", "C6"],
       "velocity_range": [36, 68],

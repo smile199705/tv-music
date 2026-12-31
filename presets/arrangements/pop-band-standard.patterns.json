@@ -207,7 +207,7 @@
       }
     },
     "strings_pad": {
-      "title": "弦乐 pad（副歌铺底，可选）",
+      "title": "弦乐铺底（副歌铺底，可选）",
       "gm_program": 48,
       "register": ["C4", "C6"],
       "velocity_range": [45, 75],
@@ -236,7 +236,7 @@
       }
     },
     "lead_hook": {
-      "title": "合成器 Lead（前奏/间奏 hook · 本流程里=旋律加倍可选角色）",
+      "title": "合成器主音（前奏/间奏 hook · 本流程里=旋律加倍可选角色）",
       "gm_program": 81,
       "register": ["C5", "E6"],
       "velocity_range": [60, 95],

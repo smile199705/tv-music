@@ -17,6 +17,7 @@ import { initDiffBadge } from './editor/diff.js';
 import * as chat from './agent/chat.js';
 import * as playback from './playback.js';
 import * as previewSnapshot from './preview-snapshot.js';
+import * as simple from './simple.js';
 import * as tools from './editor/tools.js';
 import * as autoroll from './editor/autoroll.js';
 import { initStepsPanel } from './agent/steps.js';
@@ -653,6 +654,7 @@ function boot() {
     await newProject();
     return !!store.project;
   };
+  simple.init({ openProject, loadProjects });
   if ($('hero-hum')) {
     $('hero-hum').addEventListener('click', async () => {
       if (!await ensureHeroProject()) return;
@@ -1048,6 +1050,7 @@ function boot() {
     timeline.closeBmMenu();
     if (!$('dlg-export').hidden) { $('dlg-export').hidden = true; return true; }
     if (!$('dlg-fav').hidden) { $('dlg-fav').hidden = true; return true; }
+    if (simple.isOpen()) { simple.close(); return true; }
     if (!$('dlg-del').hidden) { $('dlg-del').hidden = true; return true; }
     if (!dlgKeys.hidden) { dlgKeys.hidden = true; return true; }
     if (tools.cancelTool()) return true;
@@ -1138,9 +1141,9 @@ function boot() {
       viewMode: store.viewMode,
       selCount: (store.selection && store.selection.indices) ? store.selection.indices.length : 0,
       hasPartSel: !!store.partSel,
-      modalOpen: isDialogOpen() || !dlgKeys.hidden || !$('dlg-export').hidden || !$('dlg-fav').hidden || !$('dlg-del').hidden,
+      modalOpen: isDialogOpen() || simple.isOpen() || !dlgKeys.hidden || !$('dlg-export').hidden || !$('dlg-fav').hidden || !$('dlg-del').hidden,
     }),
-    isDialogOpen: () => isDialogOpen() || !dlgKeys.hidden || !$('dlg-export').hidden || !$('dlg-fav').hidden || !$('dlg-del').hidden,
+    isDialogOpen: () => isDialogOpen() || simple.isOpen() || !dlgKeys.hidden || !$('dlg-export').hidden || !$('dlg-fav').hidden || !$('dlg-del').hidden,
     onAltDown: () => tools.setAltTempScissors(),
     onToggleKeys: toggleKeys,
   });

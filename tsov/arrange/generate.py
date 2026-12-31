@@ -85,12 +85,16 @@ def candidate_score(score, specs: list[dict]):
 
 def generate_batch(proj_root, score, *, pack: str, strength: str = "standard", melody_track=None,
                    name: str | None = None, context_md: str = "", key=None, post=None,
-                   presets_root=None, facts: dict | None = None, library=None) -> dict:
-    """事实 → 决策 → 展开 → 轨规格 → 批次落盘 + 记账（暂存区 producer=arrange）。"""
+                   presets_root=None, facts: dict | None = None, library=None,
+                   plan: dict | None = None) -> dict:
+    """事实 → 决策 → 展开 → 轨规格 → 批次落盘 + 记账（暂存区 producer=arrange）。
+
+    plan 给定时跳过决策（调用方已用 decide 定好并做过调整）。
+    """
     lib = library or load_patterns(pack, root=presets_root)
     facts = facts or build_arrange_facts(score, pack=pack, strength=strength, melody_track=melody_track,
                                          name=name, presets_root=presets_root, library=lib)
-    plan = decide_plan(facts, key=key, context_md=context_md, post=post, library=lib)
+    plan = plan or decide_plan(facts, key=key, context_md=context_md, post=post, library=lib)
     mi = int(facts["melody"]["track"])
     melody_notes = list(getattr(score.tracks[mi], "notes", []) or [])
     specs = assemble_tracks(lib, facts, plan, melody_notes=melody_notes, strength=str(facts["strength"]))

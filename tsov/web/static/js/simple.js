@@ -1,0 +1,236 @@
+/* simple.js —— 一键成曲向导：选曲风 / 情绪 / 时长 / 主旋律来源 → 后台生成 → 试听 → 导出
+   - 当前工程是空的就写进当前工程；否则自动新建一个，绝不覆盖已有内容
+   - 进度走轮询（目标工程可能还没在界面里打开，收不到它的事件流）
+   - 关掉弹窗不会中断生成；再点「一键成曲」回到进度 */
+import { t } from './i18n.js';
+import { api } from './api.js';
+import { bus } from './events.js';
+import { store, toast, setError } from './state.js';
+import { stopAll } from './playback.js';
+
+const POLL_MS = 500;
+const $ = (id) => document.getElementById(id);
+let hooks = { openProject: async () => {}, loadProjects: async () => {} };
+let options = null;
+let view = 'form';                 // form | running | done
+let song = null;                   // 最近一次成品 {project, …result}
+let unopened = '';                 // 在后台写好、界面还没切过去的工程
+const pick = { style: '', mood: 'standard', duration: 120, source: 'ai' };
+
+function show(next) {
+  view = next;
+  $('sp-form').hidden = next !== 'form';
+  $('sp-run').hidden = next !== 'running';
+  $('sp-done').hidden = next !== 'done';
+  $('sp-start').hidden = next !== 'form';
+  $('sp-export').hidden = next !== 'done';
+  $('sp-again').hidden = next !== 'done';
+  $('sp-close').textContent = next === 'running' ? t('放到后台') : t('关闭');
+}
+
+function fail(msg) {
+  const el = $('sp-error');
+  el.textContent = msg || '';
+  el.hidden = !msg;
+}
+
+/* 一组单选卡片 */
+function renderChoices(boxId, items, key) {
+  const box = $(boxId);
+  box.textContent = '';
+  for (const it of items) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'sp-card';
+    b.setAttribute('aria-pressed', String(pick[key] === it.value));
+    const name = document.createElement('b');
+    name.textContent = t(it.label);
+    b.appendChild(name);
+    if (it.hint) {
+      const hint = document.createElement('span');
+      hint.textContent = t(it.hint);
+      b.appendChild(hint);
+    }
+    b.addEventListener('click', () => {
+      pick[key] = it.value;
+      for (const x of box.children) x.setAttribute('aria-pressed', String(x === b));
+      syncForm();
+    });
+    box.appendChild(b);
+  }
+}
+
+function syncForm() {
+  const own = pick.source === 'file';
+  $('sp-file-row').hidden = !own;
+  $('sp-duration-row').hidden = own;      // 自带乐谱：长度跟乐谱走
+}
+
+function renderSteps(current, finished) {
+  const box = $('sp-steps');
+  box.textContent = '';
+  const at = options.steps.findIndex((s) => s.id === current);
+  options.steps.forEach((s, i) => {
+    const li = document.createElement('li');
+    const done = finished || i < at;
+    li.className = done ? 'done' : (i === at ? 'now' : '');
+    li.textContent = (done ? '✓ ' : '') + t(s.label) + (i === at && !finished ? '…' : '');
+    box.appendChild(li);
+  });
+}
+
+function stopPreview() { $('sp-audio').pause(); }
+
+function renderDone(project, r) {
+  song = { project, ...r };
+  const mins = Math.floor(r.duration / 60);
+  const secs = Math.round(r.duration % 60);
+  $('sp-title').textContent = t('写好了：') + project;
+  $('sp-summary').textContent = [t(r.style), mins + t(' 分 ') + secs + t(' 秒'),
+    r.tracks.length + t(' 种声音：') + r.tracks.join('、')].join(' · ');
+  const notes = $('sp-notes');
+  notes.textContent = '';
+  for (const n of r.notes || []) {
+    const li = document.createElement('li');
+    li.textContent = n;
+    notes.appendChild(li);
+  }
+  const audio = $('sp-audio');
+  audio.hidden = !r.preview_url;
+  if (r.preview_url) audio.src = r.preview_url; else audio.removeAttribute('src');
+  $('sp-saved').hidden = true;
+  show('done');
+}
+
+function songIsEmpty() {
+  return !!store.project && !!store.score && !(store.score.tracks || [])
+    .some((tr) => (tr.notes || []).length || tr.kind === 'audio');
+}
+
+/* 工程名自动取：曲风 + 月日时分秒，用户不用想名字 */
+async function targetProject() {
+  if (songIsEmpty()) return store.project;
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  const style = options.styles.find((s) => s.id === pick.style);
+  const name = style.label + ' ' + p(d.getMonth() + 1) + p(d.getDate()) + '-'
+    + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+  await api.createProject(name);
+  return name;
+}
+
+async function waitJob(project) {
+  let misses = 0;
+  for (;;) {
+    let r = null;
+    try {
+      r = await api.simpleProgress(project);
+      misses = 0;
+    } catch (e) {
+      misses += 1;
+      if (misses >= 10) throw new Error(t('和后台失去联系：') + e.message);
+    }
+    if (r && r.state === 'done') return r.result;
+    if (r && r.state === 'failed') throw new Error(r.error);
+    if (r && r.state === 'idle') throw new Error(t('后台重启过，这次生成中断了，请重新开始'));
+    if (r) renderSteps(r.step, false);
+    await new Promise((ok) => setTimeout(ok, POLL_MS));
+  }
+}
+
+async function enter(project) {
+  unopened = '';
+  await hooks.loadProjects(true);
+  if (store.project !== project) await hooks.openProject(project);
+}
+
+async function start() {
+  const file = pick.source === 'file' ? $('sp-file').files[0] : null;
+  if (pick.source === 'file' && !file) { fail(t('请先选择乐谱文件')); return; }
+  fail('');
+  stopPreview();
+  renderSteps(options.steps[0].id, false);
+  show('running');
+  let project = '';
+  try {
+    project = await targetProject();
+    await api.simpleCompose(project, { style: pick.style, mood: pick.mood, duration: pick.duration, file });
+    const result = await waitJob(project);
+    // 先切到新工程再说「写好了」：否则手快点撤销会撤到上一个工程
+    // 在后台时不切，免得打断用户手上的事；等打开面板时再切
+    if ($('dlg-simple').hidden) unopened = project; else await enter(project);
+    renderDone(project, result);
+    if ($('dlg-simple').hidden) toast(t('曲子写好了，点「一键成曲」试听'));
+  } catch (e) {
+    show('form');
+    fail(t('没有做成：') + e.message);
+    if ($('dlg-simple').hidden) setError(t('一键成曲没有做成：') + e.message);
+    await hooks.loadProjects(true);
+  }
+}
+
+async function exportSong() {
+  const btn = $('sp-export');
+  btn.disabled = true;
+  btn.textContent = t('导出中…');
+  fail('');
+  try {
+    const r = await api.exportProject(song.project, { mix: true, stems: false, midi: false });
+    $('sp-path').textContent = (r.files || [])[0] || r.out_dir;
+    $('sp-saved').hidden = false;
+  } catch (e) {
+    fail(t('导出失败：') + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = t('满意，导出');
+  }
+}
+
+export function isOpen() { return !$('dlg-simple').hidden; }
+
+export function close() {
+  stopPreview();
+  $('dlg-simple').hidden = true;
+}
+
+export async function open() {
+  if (!options) {
+    try {
+      options = await api.simpleOptions();
+    } catch (e) {
+      setError(t('打不开一键成曲：') + e.message);
+      return;
+    }
+    pick.style = options.styles[0].id;
+    const card = (x) => ({ value: x.id, label: x.label, hint: x.hint });
+    renderChoices('sp-styles', options.styles.map(card), 'style');
+    renderChoices('sp-moods', options.moods.map(card), 'mood');
+    renderChoices('sp-durations', options.durations.map((x) => ({ value: x.sec, label: x.label })), 'duration');
+    renderChoices('sp-sources', [
+      { value: 'ai', label: '没有，帮我写' },
+      { value: 'file', label: '我有乐谱文件' },
+    ], 'source');
+    syncForm();
+  }
+  $('dlg-simple').hidden = false;
+  if (unopened) await enter(unopened);
+}
+
+export function init(opts) {
+  hooks = opts;
+  $('btn-simple').addEventListener('click', open);
+  $('hero-simple').addEventListener('click', open);
+  $('sp-start').addEventListener('click', start);
+  $('sp-close').addEventListener('click', close);
+  $('sp-again').addEventListener('click', () => { stopPreview(); fail(''); show('form'); });
+  $('sp-export').addEventListener('click', exportSong);
+  $('sp-open-dir').addEventListener('click', () => {
+    api.openLocation(song.project, 'exports').catch((e) => fail(t('打不开文件夹：') + e.message));
+  });
+  $('sp-audio').addEventListener('play', () => {
+    if (store.playing) stopAll().catch(() => {});
+    bus.dispatch('audio_started', { owner: 'simple' });
+  });
+  bus.on('audio_started', (ev) => { if (!ev || ev.owner !== 'simple') stopPreview(); });
+  show(view);
+}

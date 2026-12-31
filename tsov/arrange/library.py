@@ -1,4 +1,4 @@
-"""配器模式库（M-V8 E4 段3 · Q14「三段一库」之④）：三包 <pack>.patterns.json 的装载/校验/查询。
+"""配器模式库（M-V8 E4 段3 · Q14「三段一库」之④）：全部风格包 <pack>.patterns.json 的装载/校验/查询（现有六包）。
 
 模式库 = 角色 × 段型 × 变体 ID × 事件模板 + fills 库 + 强度档缩放；散文规格（各包
 JSON 的 pattern_notes）留作 description/sources 溯源。本模块只做「装载+校验+查询」，

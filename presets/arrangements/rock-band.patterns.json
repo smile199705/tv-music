@@ -1,0 +1,228 @@
+{
+ "pack": "rock-band",
+ "meter": "4/4",
+ "grids_per_bar": 16,
+ "description": "摇滚乐队的机读模式库：强力和弦、八分贝斯与摇滚鼓。单轨节奏吉他声像收到 -0.4，风琴放右侧，避免只有左声道有吉他。",
+ "sources": ["presets/arrangements/rock-band.json —— 各角色 pattern_notes（本库为其机读化）"],
+ "energy_tiers": {
+  "1": {
+   "label": "收",
+   "vel_scale": 0.85
+  },
+  "2": {
+   "label": "标准",
+   "vel_scale": 1.0
+  },
+  "3": {
+   "label": "满",
+   "vel_scale": 1.12
+  }
+ },
+ "strengths": {
+  "soft": 0.9,
+  "standard": 1.0,
+  "full": 1.1
+ },
+ "section_crash": {
+  "pitch": 49,
+  "vel": 0.85
+ },
+ "roles": {
+  "e_guitar_rhythm": {
+   "title": "节奏电吉他（失真，双轨硬摆）",
+   "gm_program": 30,
+   "register": ["E2", "E4"],
+   "velocity_range": [90, 120],
+   "pan": -0.4,
+   "level_hint_db": -6,
+   "default": {
+    "intro": "power",
+    "verse": "chug8",
+    "pre": "chug8",
+    "chorus": "drive",
+    "bridge": "power",
+    "interlude": "drive",
+    "outro": "power",
+    "full": "chug8"
+   },
+   "variants": {
+    "power": {
+     "desc": "强力和弦长音铺垫",
+     "energy": 1,
+     "melody_offset": null,
+     "events": [[1, 16, 0.75, "root5"]]
+    },
+    "chug8": {
+     "desc": "强力和弦八分下拨，重音在第一、三拍",
+     "energy": 2,
+     "melody_offset": null,
+     "events": [[1, 2, 0.88, "root5"], [3, 2, 0.66, "root5"], [5, 2, 0.66, "root5"], [7, 2, 0.66, "root5"], [9, 2, 0.88, "root5"], [11, 2, 0.66, "root5"], [13, 2, 0.66, "root5"], [15, 2, 0.66, "root5"]]
+    },
+    "drive": {
+     "desc": "副歌切分重音（格 1/4/7/11/13）",
+     "energy": 3,
+     "melody_offset": null,
+     "events": [[1, 3, 0.95, "root5"], [4, 3, 0.85, "root5"], [7, 4, 0.9, "root5"], [11, 2, 0.8, "root5"], [13, 4, 0.92, "root5"]]
+    }
+   }
+  },
+  "e_guitar_lead": {
+   "title": "主音电吉他（solo/副旋律）",
+   "gm_program": 30,
+   "register": ["C3", "E5"],
+   "velocity_range": [85, 120],
+   "pan": 0.0,
+   "level_hint_db": -7,
+   "default": {
+    "intro": "off",
+    "verse": "off",
+    "pre": "off",
+    "chorus": "off",
+    "bridge": "off",
+    "interlude": "unison",
+    "outro": "off",
+    "full": "off"
+   },
+   "variants": {
+    "off": {
+     "desc": "不出现（让位）",
+     "energy": 1,
+     "melody_offset": null,
+     "events": [[1, 2, 0.5, "rest"]]
+    },
+    "unison": {
+     "desc": "与主旋律同度齐奏",
+     "energy": 2,
+     "melody_offset": 0,
+     "events": []
+    },
+    "unison_high": {
+     "desc": "高八度齐奏主旋律",
+     "energy": 3,
+     "melody_offset": 12,
+     "events": []
+    }
+   }
+  },
+  "bass_pick": {
+   "title": "贝斯（拨片）",
+   "gm_program": 34,
+   "register": ["E1", "E3"],
+   "velocity_range": [85, 115],
+   "pan": 0.0,
+   "level_hint_db": -4,
+   "default": {
+    "intro": "long",
+    "verse": "drive8",
+    "pre": "drive8",
+    "chorus": "octave8",
+    "bridge": "long",
+    "interlude": "drive8",
+    "outro": "long",
+    "full": "drive8"
+   },
+   "variants": {
+    "long": {
+     "desc": "根音长音（桥段、过渡）",
+     "energy": 1,
+     "melody_offset": null,
+     "events": [[1, 16, 0.8, "root"]]
+    },
+    "drive8": {
+     "desc": "八分根音驱动，重音跟底鼓",
+     "energy": 2,
+     "melody_offset": null,
+     "events": [[1, 2, 0.92, "root"], [3, 2, 0.74, "root"], [5, 2, 0.74, "root"], [7, 2, 0.74, "root"], [9, 2, 0.92, "root"], [11, 2, 0.74, "root"], [13, 2, 0.74, "root"], [15, 2, 0.74, "root"]]
+    },
+    "octave8": {
+     "desc": "副歌八分驱动 + 小节末八度上挑",
+     "energy": 3,
+     "melody_offset": null,
+     "events": [[1, 2, 0.96, "root"], [3, 2, 0.8, "root"], [5, 2, 0.8, "root"], [7, 2, 0.8, "root"], [9, 2, 0.96, "root"], [11, 2, 0.8, "root"], [13, 2, 0.82, "octave"], [15, 2, 0.82, "octave"]]
+    }
+   }
+  },
+  "e_drums": {
+   "title": "鼓组",
+   "gm_program": null,
+   "register": null,
+   "velocity_range": [90, 127],
+   "pan": 0.0,
+   "level_hint_db": 0,
+   "default": {
+    "intro": "sparse",
+    "verse": "base",
+    "pre": "base",
+    "chorus": "chorus",
+    "bridge": "sparse",
+    "interlude": "chorus",
+    "outro": "sparse",
+    "full": "base"
+   },
+   "variants": {
+    "sparse": {
+     "desc": "稀疏：底鼓第一、三拍 + 军鼓第三拍 + 四分踩镲",
+     "energy": 1,
+     "melody_offset": null,
+     "events": [[1, 2, 0.85, "36"], [9, 2, 0.8, "38"], [1, 2, 0.5, "42"], [5, 2, 0.5, "42"], [9, 2, 0.5, "42"], [13, 2, 0.5, "42"]]
+    },
+    "base": {
+     "desc": "标准摇滚：底鼓一、三拍，军鼓二、四拍，八分踩镲",
+     "energy": 2,
+     "melody_offset": null,
+     "events": [[1, 2, 0.95, "36"], [9, 2, 0.92, "36"], [5, 2, 0.92, "38"], [13, 2, 0.94, "38"], [1, 2, 0.66, "42"], [3, 2, 0.5, "42"], [5, 2, 0.5, "42"], [7, 2, 0.5, "42"], [9, 2, 0.66, "42"], [11, 2, 0.5, "42"], [13, 2, 0.5, "42"], [15, 2, 0.5, "42"]]
+    },
+    "chorus": {
+     "desc": "副歌：加密底鼓，踩镲换叮叮镲",
+     "energy": 3,
+     "melody_offset": null,
+     "events": [[1, 2, 1.0, "36"], [9, 2, 0.95, "36"], [11, 2, 0.86, "36"], [5, 2, 0.98, "38"], [13, 2, 1.0, "38"], [1, 2, 0.72, "51"], [3, 2, 0.56, "51"], [5, 2, 0.56, "51"], [7, 2, 0.56, "51"], [9, 2, 0.72, "51"], [11, 2, 0.56, "51"], [13, 2, 0.56, "51"], [15, 2, 0.56, "51"]]
+    }
+   }
+  },
+  "organ": {
+   "title": "摇滚风琴（长音垫底，可选）",
+   "gm_program": 18,
+   "register": ["C3", "C6"],
+   "velocity_range": [55, 90],
+   "pan": 0.35,
+   "level_hint_db": -14,
+   "default": {
+    "intro": "off",
+    "verse": "off",
+    "pre": "sustain",
+    "chorus": "sustain",
+    "bridge": "sustain",
+    "interlude": "off",
+    "outro": "sustain",
+    "full": "off"
+   },
+   "variants": {
+    "off": {
+     "desc": "不出现（让位）",
+     "energy": 1,
+     "melody_offset": null,
+     "events": [[1, 2, 0.5, "rest"]]
+    },
+    "sustain": {
+     "desc": "整小节长和弦",
+     "energy": 1,
+     "melody_offset": null,
+     "events": [[1, 16, 0.55, "chord"]]
+    }
+   }
+  }
+ },
+ "fills": {
+  "toms_down": {
+   "desc": "句尾嗵鼓下行接下一段",
+   "role": "e_drums",
+   "events": [[0, 13, 1, 0.85, "50"], [0, 14, 1, 0.85, "48"], [0, 15, 1, 0.85, "47"], [0, 16, 1, 0.9, "45"]]
+  },
+  "snare_roll": {
+   "desc": "军鼓渐强滚奏接段头",
+   "role": "e_drums",
+   "events": [[0, 9, 1, 0.6, "38"], [0, 10, 1, 0.65, "38"], [0, 11, 1, 0.7, "38"], [0, 12, 1, 0.75, "38"], [0, 13, 1, 0.8, "38"], [0, 14, 1, 0.85, "38"], [0, 15, 1, 0.9, "38"], [0, 16, 1, 0.95, "38"]]
+  }
+ }
+}

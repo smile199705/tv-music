@@ -178,3 +178,60 @@ def decide(facts: dict, *, key: str | None = None, context_md: str = "", post=No
     base["stats"]["errors"] = errors
     base["stats"]["attempts"] = 2
     return base
+
+
+_QUICK_PROMPT = (
+    "你是配器编曲助手：为每个角色（乐器）在每一段选一个变体 ID，拼出有段落对比的伴奏。"
+    "只输出一个 JSON 对象，不要解释、不要多余文字："
+    "{\"roles\":{\"<角色>\":[\"<第1段变体 ID>\",\"<第2段变体 ID>\",...]}}。"
+    "每个角色一个数组，长度等于段数，顺序与 sections 相同；变体 ID 只能取自该角色自己的 variants。"
+    "思路：主歌收、副歌满、前奏间奏留白，低频让给贝斯与底鼓，声部不打架。"
+)
+
+
+def decide_quick(facts: dict, *, timeout: float, key: str | None = None, post=None,
+                 library: PatternLibrary | None = None) -> dict:
+    """限时版 decide（一键成曲用）：只要 ID 表、不要逐格理由，回答短得多；只问一次。
+
+    校验与 decide 同一套；不过关的格子留默认。返回形状同 decide，但从不选 fill。
+    """
+    lib = library or load_patterns(str(facts.get("pack") or ""))
+    base = default_plan(lib, facts)
+    stats = base["stats"]
+    key = key if key is not None else resolve_api_key()
+    if not key and post is None:
+        stats["errors"] = ["没有配置 AI 密钥"]
+        return base
+    payload = _llm_payload(facts, "")
+    payload.pop("fills")
+    stats["attempts"] = 1
+    try:
+        if post is not None:
+            text = str(post(payload))
+        else:
+            resp = chat_post_json({"model": resolve_model(),
+                                   "messages": [{"role": "system", "content": _QUICK_PROMPT},
+                                                {"role": "user", "content": json.dumps(payload, ensure_ascii=False)}],
+                                   "temperature": 0.3}, api_key=key or "", timeout=timeout)
+            text = str(resp["choices"][0]["message"]["content"])
+        table = extract_json_object(text).get("roles")
+        if not isinstance(table, dict):
+            raise ValueError("回答里没有 roles")
+    except Exception as e:  # noqa: BLE001 —— 超时/断网/答非所问都回默认，由调用方如实说明
+        slow = "timed out" in str(e).lower() or isinstance(e, TimeoutError)
+        stats["errors"] = [f"AI 在 {timeout:.0f} 秒内没有答完" if slow else f"AI 没有给出可用的回答：{e}"]
+        return base
+    order = [int(s["index"]) for s in (facts.get("sections") or [])]
+    rows = [{"role": role, "section": sec, "variant": vid}
+            for role, ids in table.items() if isinstance(ids, list) and len(ids) == len(order)
+            for sec, vid in zip(order, ids)]
+    valid, stats["dropped"] = validate_plan(rows, lib, facts)
+    for r in valid:
+        base["roles"].setdefault(r["role"], {})[str(r["section"])] = {
+            "variant": r["variant"], "fill": None, "reason": "AI 选择", "source": "llm"}
+    pairs = sum(len(v) for v in base["roles"].values())
+    stats["llm_rows"] = len(valid)
+    stats["source"] = "llm" if valid and len(valid) >= pairs else ("mixed" if valid else "default")
+    if not valid:
+        stats["errors"] = ["AI 的回答没有一条可用"]
+    return base
